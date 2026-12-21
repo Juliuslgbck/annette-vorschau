@@ -251,3 +251,21 @@
   font-size: 0.75rem;
   letter-spacing: 0.1em;
 }
+
+/* Bildausschnitt mit Zoom + Verschiebung (partials/crop.php, Site.cropHtml): der Rahmen schneidet ab,
+   das Bild wird um den gewaehlten Punkt (--px/--py) vergroessert (--z). */
+.crop {
+  position: relative;
+  display: block;
+  overflow: hidden;
+}
+
+.crop > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: var(--px, 50%) var(--py, 50%);
+  transform: scale(var(--z, 1));
+  transform-origin: var(--px, 50%) var(--py, 50%);
+}

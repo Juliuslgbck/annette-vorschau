@@ -93,7 +93,21 @@
             "icon": "geschenk",
             "from": "",
             "to": ""
-        }
+        },
+        "fotos": [
+            {
+                "src": "uploads/kurs_erwachsene.jpg",
+                "alt": "Malkurs im Atelier",
+                "pos": "50% 50%",
+                "zoom": 1
+            },
+            {
+                "src": "uploads/kurs_kinder_1.jpg",
+                "alt": "Kinder im Kurs",
+                "pos": "50% 50%",
+                "zoom": 1
+            }
+        ]
     },
     "geburtstag": {
         "eyebrow": "Besondere Anlässe · ab 7 Jahren",
@@ -118,6 +132,38 @@
                 "wert": "20,00€",
                 "detail": "Nach Bedarf buchbar"
             }
+        ],
+        "fotos": [
+            {
+                "src": "uploads/kurs_kinder_2.jpg",
+                "alt": "Kinder",
+                "pos": "50% 50%",
+                "zoom": 1
+            },
+            {
+                "src": "uploads/kurs_maske.jpg",
+                "alt": "Gipsmaske",
+                "pos": "50% 50%",
+                "zoom": 1
+            },
+            {
+                "src": "uploads/kurs_jungen.jpg",
+                "alt": "Jungen",
+                "pos": "50% 50%",
+                "zoom": 1
+            },
+            {
+                "src": "uploads/kurs_kinder_3.jpg",
+                "alt": "Kurs",
+                "pos": "50% 50%",
+                "zoom": 1
+            },
+            {
+                "src": "uploads/kurs_stein.jpg",
+                "alt": "Stein",
+                "pos": "50% 50%",
+                "zoom": 1
+            }
         ]
     },
     "atelier": {
@@ -125,6 +171,44 @@
         "title": "Das Atelier",
         "description": "Ein hell eingerichteter Raum mit allem was das kreative Herz begehrt - von der Staffelei bis hin zu Materialien für jede Technik.",
         "text1": "Das Atelier in Gütersloh bietet Platz für Zeichnung, Malerei und andere kreative Arbeiten. Dieses Umfeld die Kunstwerke und die langen Arbeitstische schaffen eine Atmosphäre in der Kreativität ganz natürlich entsteht.",
-        "text2": "Seit 2011 ist es der Ort, an dem Annette Gerke-Bischoff unterrichtet, experimentiert und selbst arbeitet."
+        "text2": "Seit 2011 ist es der Ort, an dem Annette Gerke-Bischoff unterrichtet, experimentiert und selbst arbeitet.",
+        "fotos": [
+            {
+                "src": "uploads/atelier_neu_2.jpg",
+                "alt": "Atelier",
+                "pos": "50% 40%",
+                "zoom": 1
+            },
+            {
+                "src": "uploads/atelier_1.jpg",
+                "alt": "Werkstatt",
+                "pos": "50% 50%",
+                "zoom": 1
+            },
+            {
+                "src": "uploads/atelier_neu_1.jpg",
+                "alt": "Raum",
+                "pos": "50% 50%",
+                "zoom": 1
+            },
+            {
+                "src": "uploads/atelier_2.jpg",
+                "alt": "Eingang",
+                "pos": "50% 50%",
+                "zoom": 1
+            },
+            {
+                "src": "uploads/atelier_neu_3.jpg",
+                "alt": "Gang",
+                "pos": "50% 50%",
+                "zoom": 1
+            },
+            {
+                "src": "uploads/kurs_zeichnen.jpg",
+                "alt": "Kurs",
+                "pos": "50% 50%",
+                "zoom": 1
+            }
+        ]
     }
 }

@@ -118,20 +118,12 @@
       ...(kal.specials?.length ? [`<span><i class="kal-swatch kal-c-special"></i>Besonderer Termin</span>`] : []),
     ].join("");
 
-    // Hinweise zu kommenden Sonderterminen und Ausfaellen, damit sie auch ohne Maus-Tooltip lesbar sind
+    // Hinweise zu kommenden Sonderterminen, damit sie auch ohne Maus-Tooltip lesbar sind (Ausfaelle werden nicht aufgelistet)
     const notes = [
       ...(kal.specials || [])
         .filter((s) => s.date >= todayKey)
         .sort((a, b) => a.date.localeCompare(b.date))
         .map((s) => `<li><strong>${weekdayShort(s.date)}, ${fmtDate(s.date)}</strong> – ${esc(s.title)}${s.time ? ` · ${esc(s.time)}` : ""}</li>`),
-      ...(kal.ausfaelle || [])
-        .filter((a) => (a.to || a.from) >= todayKey)
-        .sort((a, b) => a.from.localeCompare(b.from))
-        .map((a) => {
-          const range = a.to && a.to !== a.from ? `${fmtDate(a.from)} – ${fmtDate(a.to)}` : fmtDate(a.from);
-          const who = a.kurse === "beide" ? "" : ` (${esc(labelOf(a.kurse))})`;
-          return `<li><strong>Entfällt: ${range}</strong>${who}${a.grund ? ` – ${esc(a.grund)}` : ""}</li>`;
-        }),
     ].join("");
 
     root.innerHTML = `
@@ -235,6 +227,19 @@
     restart();
   }
 
+  // Fotos der Kursseiten: Annette tauscht sie im Admin (data.fotos je Reiter, Reihenfolge wie unten).
+  // Fehlt ein Eintrag, gilt das urspruengliche Foto.
+  const FOTO_FALLBACK = {
+    kurse: [["kurs_erwachsene.jpg", "Malkurs im Atelier"], ["kurs_kinder_1.jpg", "Kinder im Kurs"]],
+    geburtstag: [["kurs_kinder_2.jpg", "Kinder"], ["kurs_maske.jpg", "Gipsmaske"], ["kurs_jungen.jpg", "Jungen"], ["kurs_kinder_3.jpg", "Kurs"], ["kurs_stein.jpg", "Stein"]],
+    atelier: [["atelier_neu_2.jpg", "Atelier"], ["atelier_1.jpg", "Werkstatt"], ["atelier_neu_1.jpg", "Raum"], ["atelier_2.jpg", "Eingang"], ["atelier_neu_3.jpg", "Gang"], ["kurs_zeichnen.jpg", "Kurs"]],
+  };
+  function foto(panel, data, i) {
+    const [file, alt] = FOTO_FALLBACK[panel][i];
+    const c = (data.fotos || [])[i];
+    return window.Site.cropHtml(c && c.src ? c : { src: "uploads/" + file }, alt, "", "data-lightbox-image");
+  }
+
   function renderKurse(data) {
     document.getElementById("tab-kurse").innerHTML = `
       <div class="panel-intro">
@@ -244,8 +249,8 @@
       </div>
       <div class="panel-body">
         <div class="foto-duo">
-          <img src="uploads/kurs_erwachsene.jpg" alt="Malkurs im Atelier" data-lightbox-image>
-          <img src="uploads/kurs_kinder_1.jpg" alt="Kinder im Kurs" data-lightbox-image>
+          ${foto("kurse", data, 0)}
+          ${foto("kurse", data, 1)}
         </div>
         <div class="kurs-times">${data.kalender.kurse
           .map(
@@ -283,16 +288,16 @@
       </div>
       <div class="panel-body">
         <div class="foto-duo">
-          <img src="uploads/kurs_kinder_2.jpg" alt="Kinder" data-lightbox-image>
-          <img src="uploads/kurs_maske.jpg" alt="Gipsmaske" data-lightbox-image>
+          ${foto("geburtstag", data, 0)}
+          ${foto("geburtstag", data, 1)}
         </div>
         <p>${esc(data.text1)}</p>
         <p>${esc(data.text2)}</p>
         <p>${esc(data.text3)}</p>
         <div class="foto-strip">
-          <img src="uploads/kurs_jungen.jpg" alt="Jungen" data-lightbox-image>
-          <img src="uploads/kurs_kinder_3.jpg" alt="Kurs" data-lightbox-image>
-          <img src="uploads/kurs_stein.jpg" alt="Stein" data-lightbox-image>
+          ${foto("geburtstag", data, 2)}
+          ${foto("geburtstag", data, 3)}
+          ${foto("geburtstag", data, 4)}
         </div>
         <p class="preis-heading">Preise</p>
         ${priceGrid(data.preise)}
@@ -307,17 +312,17 @@
         <p>${esc(data.description)}</p>
       </div>
       <div class="panel-body">
-        <div class="foto-wide"><img src="uploads/atelier_neu_2.jpg" alt="Atelier" data-lightbox-image></div>
+        <div class="foto-wide">${foto("atelier", data, 0)}</div>
         <div class="foto-strip">
-          <img src="uploads/atelier_1.jpg" alt="Werkstatt" data-lightbox-image>
-          <img src="uploads/atelier_neu_1.jpg" alt="Raum" data-lightbox-image>
-          <img src="uploads/atelier_2.jpg" alt="Eingang" data-lightbox-image>
+          ${foto("atelier", data, 1)}
+          ${foto("atelier", data, 2)}
+          ${foto("atelier", data, 3)}
         </div>
         <p>${esc(data.text1)}</p>
         <p>${esc(data.text2)}</p>
         <div class="foto-duo">
-          <img src="uploads/atelier_neu_3.jpg" alt="Gang" data-lightbox-image>
-          <img src="uploads/kurs_zeichnen.jpg" alt="Kurs" data-lightbox-image>
+          ${foto("atelier", data, 4)}
+          ${foto("atelier", data, 5)}
         </div>
         <div class="kurs-cta">
           <div>

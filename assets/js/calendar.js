@@ -47,7 +47,7 @@
     });
   }
 
-  // Was passiert am Tag `date`? kal = { kurse:[{id,weekday,from,to}], ausfaelle:[{from,to,kurse,grund}], specials:[{date,title,time,color}] }
+  // Was passiert am Tag `date`? kal = { kurse:[{id,weekday,from,to}], ausfaelle:[{from,to,kurse}], specials:[{date,title,time,color}] }
   // weekday wie Date.getDay(): 0 = Sonntag, 1 = Montag ... 6 = Samstag. Leeres from/to = unbegrenzt.
   function dayInfo(date, kal) {
     const key = isoOf(date);
@@ -59,7 +59,7 @@
       const ausfall = (kal.ausfaelle || []).find(
         (a) => (a.kurse === "beide" || a.kurse === k.id) && key >= a.from && key <= (a.to || a.from)
       );
-      const reason = holiday || (ausfall && (ausfall.grund || "Entfällt"));
+      const reason = holiday || (ausfall && "Entfällt");
       if (reason) info.cancelled.push({ id: k.id, reason });
       else info.courses.push(k.id);
     }

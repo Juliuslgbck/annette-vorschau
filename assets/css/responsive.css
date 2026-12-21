@@ -168,6 +168,9 @@
   .site-footer-links { margin-top: 18px; font-size: 13px; }
   .site-footer-links a { padding: 6px 0; }
 
+  .site-footer-social { padding: 14px 18px 0; font-size: 14px; }
+  .site-footer-social a { padding: 6px 0; }
+
   .site-footer-bottom {
     padding: 4px 18px 22px;
     border-top: 0;
@@ -235,14 +238,13 @@
     padding: 0;
   }
 
-  .hero-img-col img {
+  .hero-img-col .crop {
     width: 188px;
     max-width: none;
     aspect-ratio: 3 / 4;
     border: 6px solid #fff;
     box-shadow: 0 18px 40px -16px rgba(0, 0, 0, 0.55);
     box-sizing: border-box;
-    object-fit: cover;
   }
 
   .highlights {
@@ -410,7 +412,7 @@
   .panel-body p { font-size: 16px; line-height: 1.65; }
 
   .foto-duo { gap: 8px; }
-  .foto-duo img { aspect-ratio: 4 / 3; }
+  .foto-duo .crop { aspect-ratio: 4 / 3; }
   .foto-strip { grid-template-columns: 1fr 1fr; }
 
   .kurs-times { grid-template-columns: 1fr; gap: 10px; }

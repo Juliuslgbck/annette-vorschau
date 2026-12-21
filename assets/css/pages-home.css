@@ -94,10 +94,10 @@
   padding-bottom: 2.5rem;
 }
 
-.hero-img-col img {
-  display: block;
+.hero-img-col .crop {
   width: 100%;
   max-width: 300px;
+  aspect-ratio: 3 / 4; /* feste Form; den Ausschnitt waehlt Annette im Admin */
   border: 7px solid #faf7f3;
   box-shadow: 0 26px 60px -18px rgba(0, 0, 0, 0.6);
 }
@@ -187,11 +187,81 @@
   background: var(--bg-strong);
 }
 
-.news-card img {
-  display: block;
-  width: 100%;
+/* Bilder eines Eintrags: nebeneinander, mit Wischen oder Pfeilen durchklickbar */
+.news-media {
+  position: relative;
+}
+
+.news-track {
+  display: flex;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+
+.news-track::-webkit-scrollbar {
+  display: none;
+}
+
+.news-slide {
+  flex: 0 0 100%;
+  scroll-snap-align: start;
+}
+
+.news-slide .crop {
   aspect-ratio: 16 / 10;
-  object-fit: cover;
+}
+
+.news-nav {
+  position: absolute;
+  top: 50%;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.4rem;
+  height: 2.4rem;
+  padding: 0 0 0.15rem;
+  transform: translateY(-50%);
+  border: 0;
+  border-radius: 50%;
+  background: rgba(26, 23, 20, 0.58);
+  color: #fff;
+  font-size: 1.5rem;
+  line-height: 1;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.news-nav:hover,
+.news-nav:focus-visible {
+  background: rgba(26, 23, 20, 0.85);
+}
+
+.news-prev { left: 0.5rem; }
+.news-next { right: 0.5rem; }
+
+.news-dots {
+  position: absolute;
+  right: 0;
+  bottom: 0.55rem;
+  left: 0;
+  display: flex;
+  justify-content: center;
+  gap: 0.35rem;
+  pointer-events: none;
+}
+
+.news-dot {
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.55);
+  box-shadow: 0 0 0 1px rgba(26, 23, 20, 0.25);
+}
+
+.news-dot.on {
+  background: #fff;
 }
 
 .news-body {

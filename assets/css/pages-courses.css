@@ -80,22 +80,18 @@
   line-height: 1.75;
 }
 
-.foto-wide img,
-.foto-strip img,
-.foto-duo img {
-  display: block;
-  width: 100%;
+.foto-wide .crop,
+.foto-strip .crop,
+.foto-duo .crop {
   border: 1px solid var(--line);
   border-radius: 2px;
   cursor: pointer;
-  object-fit: cover;
   transition: opacity 0.2s;
 }
 
-.foto-wide img {
+.foto-wide .crop {
   aspect-ratio: 16 / 7;
   margin-bottom: 0.5rem;
-  object-position: center 40%;
 }
 
 .foto-strip {
@@ -112,14 +108,14 @@
   margin: 1rem 0;
 }
 
-.foto-strip img,
-.foto-duo img {
+.foto-strip .crop,
+.foto-duo .crop {
   aspect-ratio: 4 / 3;
 }
 
-.foto-wide img:hover,
-.foto-strip img:hover,
-.foto-duo img:hover {
+.foto-wide .crop:hover,
+.foto-strip .crop:hover,
+.foto-duo .crop:hover {
   opacity: 0.88;
 }
 

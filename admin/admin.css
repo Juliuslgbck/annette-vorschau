@@ -1065,3 +1065,118 @@ a.section-btn { display: inline-flex; align-items: center; text-decoration: none
 .mirror .pg-check input { width: auto; }
 
 @media (max-width: 640px) { .pg-hero { grid-template-columns: 1fr; } }
+
+
+/* ── Bildausschnitt: Vorschau-Rahmen, Editor, Bilderlisten (gleiche .crop-Regel wie auf der Website) ── */
+.crop {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  background: #eee;
+}
+
+.crop > img,
+.crop-stage > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: var(--px, 50%) var(--py, 50%);
+  transform: scale(var(--z, 1));
+  transform-origin: var(--px, 50%) var(--py, 50%);
+}
+
+.crop-stage {
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  margin: 0 auto;
+  border: 1px solid var(--line);
+  background: #eee;
+  cursor: grab;
+  touch-action: none;
+  outline-offset: 2px;
+}
+
+.crop-stage.is-dragging { cursor: grabbing; }
+.crop-stage > img { pointer-events: none; user-select: none; }
+
+.crop-zoom {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  max-width: 460px;
+  margin: 0.9rem auto 0;
+}
+
+.crop-zoom input[type=range] { flex: 1; }
+.crop-zoom small { min-width: 3.2rem; text-align: right; color: var(--ink-f); }
+
+.img-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 0.75rem;
+}
+
+.img-item .crop { border: 1px solid var(--line); border-radius: 2px; }
+
+.img-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-top: 0.4rem;
+}
+
+.img-actions .btn-secondary,
+.img-actions .btn-danger { padding: 0.3rem 0.6rem; font-size: 0.8rem; }
+
+.img-add {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.2rem;
+  min-height: 110px;
+  border: 2px dashed var(--line);
+  border-radius: 2px;
+  color: var(--ink-f);
+  cursor: pointer;
+  text-align: center;
+}
+
+.img-add:hover { border-color: var(--gold); color: var(--gold); }
+.img-add span { font-size: 0.9rem; }
+.img-add small { font-size: 0.7rem; }
+
+.hero-admin-row {
+  display: flex;
+  gap: 1.25rem;
+  align-items: flex-start;
+}
+
+.hero-admin-fields { flex: 1; min-width: 0; }
+.hero-admin-fields .mini-field input { width: 100%; }
+
+.foto-admin {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 0.75rem;
+  margin: 0.9rem 0;
+}
+
+.foto-admin:empty { display: none; }
+.foto-label { display: block; margin-top: 0.25rem; color: var(--ink-f); font-size: 0.72rem; }
+
+.card-order { margin-top: 0.4rem; }
+.card-order .btn-secondary { padding: 0.3rem 0.6rem; font-size: 0.78rem; }
+.btn-secondary:disabled { opacity: 0.35; cursor: default; }
+
+.hero-admin-fields .mini-field input {
+  padding: .55rem .8rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  font-family: 'Jost', sans-serif;
+  font-size: .9rem;
+  color: var(--ink);
+  background: var(--sand);
+}

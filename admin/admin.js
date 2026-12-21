@@ -28,6 +28,7 @@ window.addEventListener('DOMContentLoaded', async () => {
   initWorkImageDropzone();
   initStyleFocusPicker();
   makeFrameDraggable('focus-marker', setFocusPos);
+  cropDragSetup();
 
   // Prüfen ob schon eingeloggt
   const res = await fetch(API.auth + '?action=check').catch(() => null);
@@ -140,7 +141,7 @@ function renderStylesOverview() {
     return;
   }
 
-  list.innerHTML = galleryData.styles.map(style => {
+  list.innerHTML = galleryData.styles.map((style, i) => {
     const count = galleryData.works.filter(w => w.styleId === style.id).length;
     return `<div class="style-card-admin">
       <div class="thumb-wrap" onclick="openStyle('${style.id}')">
@@ -153,6 +154,10 @@ function renderStylesOverview() {
           <button class="btn-primary"   onclick="openStyle('${style.id}')">Werke ansehen</button>
           <button class="btn-secondary" onclick="openEditStyle('${style.id}')">Bearbeiten</button>
           <button class="btn-danger"    onclick="deleteStyle('${style.id}')">Löschen</button>
+        </div>
+        <div class="card-actions card-order">
+          <button class="btn-secondary" onclick="moveStyle(${i}, -1)" ${i === 0 ? 'disabled' : ''} title="Serie weiter nach vorn">← Nach vorn</button>
+          <button class="btn-secondary" onclick="moveStyle(${i}, 1)" ${i === galleryData.styles.length - 1 ? 'disabled' : ''} title="Serie weiter nach hinten">Nach hinten →</button>
         </div>
       </div>
     </div>`;
@@ -191,7 +196,7 @@ function renderWorksList() {
     return;
   }
 
-  list.innerHTML = works.map(w => {
+  list.innerHTML = works.map((w, i) => {
     const images = workImagesOf(w);
     return `<div class="work-row">
     <img src="${escHtml(images[0] || '')}" alt="${escHtml(w.title)}" loading="lazy">
@@ -200,11 +205,40 @@ function renderWorksList() {
       <div class="work-meta">${escHtml(w.technique || '')}</div>
     </div>
     <div class="work-actions">
+      <button class="btn-secondary" onclick="moveWork('${w.id}', -1)" ${i === 0 ? 'disabled' : ''} title="Weiter nach oben">↑</button>
+      <button class="btn-secondary" onclick="moveWork('${w.id}', 1)" ${i === works.length - 1 ? 'disabled' : ''} title="Weiter nach unten">↓</button>
       <button class="btn-secondary" onclick="openEditWork('${w.id}')">Bearbeiten</button>
       <button class="btn-danger"    onclick="deleteWork('${w.id}')">Löschen</button>
     </div>
   </div>`;
   }).join('');
+}
+
+// Reihenfolge ändern: Die Website zeigt Serien und Werke in der Reihenfolge der Listen in gallery.json.
+async function reorderGallery(key, a, b, rerender) {
+  const list = galleryData[key];
+  [list[a], list[b]] = [list[b], list[a]];
+  try {
+    await saveGallery();
+  } catch (e) {
+    [list[a], list[b]] = [list[b], list[a]]; // zurück
+    showToast(e.message);
+  }
+  rerender();
+}
+
+function moveStyle(i, delta) {
+  if (i + delta < 0 || i + delta >= galleryData.styles.length) return;
+  reorderGallery('styles', i, i + delta, renderStylesOverview);
+}
+
+// Die Werke eines Stils liegen in galleryData.works verstreut zwischen den Werken anderer Stile:
+// getauscht wird mit dem Nachbarn innerhalb desselben Stils.
+function moveWork(workId, delta) {
+  const idxs = galleryData.works.map((w, k) => w.styleId === currentStyleId ? k : -1).filter(k => k >= 0);
+  const pos = idxs.findIndex(k => galleryData.works[k].id === workId);
+  if (pos < 0 || pos + delta < 0 || pos + delta >= idxs.length) return;
+  reorderGallery('works', idxs[pos], idxs[pos + delta], renderWorksList);
 }
 
 /* ─────────────────────────────────────────────────────────────────────────
@@ -745,6 +779,8 @@ async function loadSettings() {
   if (res?.ok) {
     settingsData = await res.json();
     document.getElementById('set-ai-style-notes').value = settingsData.aiStyleNotes || '';
+    document.getElementById('set-instagram').value = settingsData.instagram || '';
+    document.getElementById('set-gruppe13').value  = settingsData.gruppe13 || '';
   }
 }
 
@@ -752,6 +788,11 @@ async function saveSettings() {
   hideError('settings-error');
   settingsData = settingsData || {};
   settingsData.aiStyleNotes = document.getElementById('set-ai-style-notes').value.trim();
+  settingsData.instagram = document.getElementById('set-instagram').value.trim();
+  settingsData.gruppe13  = document.getElementById('set-gruppe13').value.trim();
+  for (const key of ['instagram', 'gruppe13']) {
+    if (settingsData[key] && !/^https:\/\/\S+$/i.test(settingsData[key])) { showError('settings-error', 'Die Links müssen mit https:// beginnen.'); return; }
+  }
 
   try {
     const res = await fetch('/api/settings.php', {
@@ -790,6 +831,8 @@ function fillCourseForms() {
   const g = coursesData.geburtstag;
   const a = coursesData.atelier;
 
+  renderAllFotos();
+
   // Kurse
   setVal('k-eyebrow', k.eyebrow);
   setVal('k-title',   k.title);
@@ -825,6 +868,70 @@ function fillCourseForms() {
 function setVal(id, val) {
   const el = document.getElementById(id);
   if (el) el.value = val ?? '';
+}
+
+/* ── Fotos der Kursseiten ──
+   Feste Plaetze wie auf der Seite (Reihenfolge = coursesData.<reiter>.fotos); Annette tauscht das Foto
+   oder waehlt Zoom/Ausschnitt. Beschriftung und Seitenverhaeltnis je Platz stehen hier. */
+const FOTO_META = {
+  kurse:      [['Oben links', '4/3'], ['Oben rechts', '4/3']],
+  geburtstag: [['Oben links', '4/3'], ['Oben rechts', '4/3'], ['Reihe unten 1', '4/3'], ['Reihe unten 2', '4/3'], ['Reihe unten 3', '4/3']],
+  atelier:    [['Breites Bild oben', '16/7'], ['Reihe 1', '4/3'], ['Reihe 2', '4/3'], ['Reihe 3', '4/3'], ['Unten links', '4/3'], ['Unten rechts', '4/3']],
+};
+const FOTO_GROUPS = [ // [Container, Reiter, von, bis]
+  ['fotos-kurse', 'kurse', 0, 2], ['fotos-geb-1', 'geburtstag', 0, 2], ['fotos-geb-2', 'geburtstag', 2, 5],
+  ['fotos-atel-1', 'atelier', 0, 4], ['fotos-atel-2', 'atelier', 4, 6],
+];
+// Urspruengliche Fotos, falls die Daten (aelterer Stand) noch keine Plaetze enthalten
+const FOTO_DEFAULTS = {
+  kurse:      [['kurs_erwachsene.jpg', 'Malkurs im Atelier'], ['kurs_kinder_1.jpg', 'Kinder im Kurs']],
+  geburtstag: [['kurs_kinder_2.jpg', 'Kinder'], ['kurs_maske.jpg', 'Gipsmaske'], ['kurs_jungen.jpg', 'Jungen'], ['kurs_kinder_3.jpg', 'Kurs'], ['kurs_stein.jpg', 'Stein']],
+  atelier:    [['atelier_neu_2.jpg', 'Atelier'], ['atelier_1.jpg', 'Werkstatt'], ['atelier_neu_1.jpg', 'Raum'], ['atelier_2.jpg', 'Eingang'], ['atelier_neu_3.jpg', 'Gang'], ['kurs_zeichnen.jpg', 'Kurs']],
+};
+
+function ensureFotos(panel) {
+  const d = coursesData[panel];
+  if (!Array.isArray(d.fotos)) d.fotos = [];
+  FOTO_DEFAULTS[panel].forEach(([file, alt], i) => {
+    if (!d.fotos[i]?.src) d.fotos[i] = { src: '/uploads/' + file, alt, pos: panel === 'atelier' && i === 0 ? '50% 40%' : '50% 50%', zoom: 1 };
+  });
+}
+
+function renderFotoGroup([elId, panel, from, to]) {
+  ensureFotos(panel);
+  document.getElementById(elId).innerHTML = coursesData[panel].fotos.slice(from, to).map((c, k) => {
+    const i = from + k, [label, aspect] = FOTO_META[panel][i];
+    return `<div class="img-item">
+      ${cropThumb(c, aspect)}
+      <small class="foto-label">${escHtml(label)}</small>
+      <div class="img-actions">
+        <label class="btn-secondary" style="cursor:pointer">Foto ersetzen<input type="file" accept="image/*" style="display:none" onchange="replaceFoto('${panel}', ${i}, this)"></label>
+        <button type="button" class="btn-secondary" onclick="editFotoCrop('${panel}', ${i})" title="Zoom und Ausschnitt">Ausschnitt</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderAllFotos() { FOTO_GROUPS.forEach(renderFotoGroup); }
+
+async function replaceFoto(panel, i, input) {
+  const file = input.files[0];
+  input.value = '';
+  if (!file) return;
+  try {
+    const c = coursesData[panel].fotos[i];
+    coursesData[panel].fotos[i] = { src: await uploadImage(file), alt: c.alt || '', pos: '50% 50%', zoom: 1 };
+    renderAllFotos();
+    showToast('Foto ausgetauscht – unten auf „Änderungen speichern“ klicken');
+  } catch (e) { showToast(e.message); }
+}
+
+function editFotoCrop(panel, i) {
+  const c = coursesData[panel].fotos[i];
+  openCropEditor({
+    src: c.src, aspect: FOTO_META[panel][i][1], pos: c.pos, zoom: c.zoom, title: 'Ausschnitt für das Foto',
+    onApply: v => { coursesData[panel].fotos[i] = { ...c, ...v }; renderAllFotos(); },
+  });
 }
 
 /* ── Kurs-Boxen (Aufbau wie auf der Kursseite) ── */
@@ -926,8 +1033,6 @@ function renderKalenderModal() {
             <option value="kinder"${a.kurse === 'kinder' ? ' selected' : ''}>Nur Kinderkurs</option>
             <option value="erwachsene"${a.kurse === 'erwachsene' ? ' selected' : ''}>Nur Erwachsenenkurs</option>
           </select></label>
-        <label class="mini-field" style="flex-basis:100%">Grund (optional, steht unter dem Kalender)
-          <input type="text" value="${escAttr(a.grund)}" placeholder="z.B. Krankheit, Betriebsferien" oninput="updateKal('ausfaelle',${i},'grund',this.value)"></label>
       </div>
       <button class="remove-btn" onclick="removeKal('ausfaelle',${i})">×</button>
     </div>`).join('') : '<p class="section-hint" style="margin:0 0 .6rem">Keine Ausfälle eingetragen.</p>';
@@ -953,7 +1058,7 @@ function renderKalenderModal() {
 }
 
 function addAusfall() {
-  coursesData.kurse.kalender.ausfaelle.push({ from: '', to: '', kurse: 'beide', grund: '' });
+  coursesData.kurse.kalender.ausfaelle.push({ from: '', to: '', kurse: 'beide' });
   renderKalenderModal();
 }
 
@@ -1368,12 +1473,108 @@ async function savePages(which) {
 }
 
 /* ═══════════════════════════════════════════════════════════════════════
+   BILDAUSSCHNITT — gemeinsamer Editor (Aktuelles, Startbild, Kursfotos)
+   Gespeichert wird je Bild { src, alt, pos: "30% 50%", zoom: 1.5 }; die Seite zeigt es mit
+   partials/crop.php bzw. Site.cropHtml (assets/js/common.js) - dieselbe CSS-Regel wie hier (.crop).
+   ═══════════════════════════════════════════════════════════════════════ */
+const cropClamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+const cropRound = v => Math.round(v * 10) / 10;
+
+function cropPos(c) {
+  const m = /^(\d{1,3}(?:\.\d+)?)% (\d{1,3}(?:\.\d+)?)%$/.exec(c?.pos || '');
+  return m ? [parseFloat(m[1]), parseFloat(m[2])] : [50, 50];
+}
+function cropZoomOf(c) { const z = parseFloat(c?.zoom); return z >= 1 && z <= 3 ? z : 1; }
+function cropVarsOf(c) { const [x, y] = cropPos(c); return `--px:${x}%;--py:${y}%;--z:${cropZoomOf(c)}`; }
+// Vorschau-Bild eines Ausschnitts (Rahmen im gewuenschten Seitenverhaeltnis, z.B. '16/10')
+function cropThumb(c, aspect, extraStyle = '') {
+  return `<span class="crop" style="aspect-ratio:${escAttr(aspect)};${extraStyle}"><img src="${escAttr(c.src)}" alt="" loading="lazy" style="${cropVarsOf(c)}"></span>`;
+}
+
+let cropCtx = null; // { aspect, pos:[x,y], zoom, onApply }
+
+function openCropEditor({ src, aspect, pos, zoom, title, onApply }) {
+  const stage = document.getElementById('crop-stage');
+  const img   = document.getElementById('crop-img');
+  cropCtx = { aspect, pos: cropPos({ pos }), zoom: cropZoomOf({ zoom }), onApply };
+  document.getElementById('crop-title').textContent = title || 'Bildausschnitt';
+  stage.style.aspectRatio = aspect;
+  // Hochformate nicht riesig: Breite aus der Hoehe ableiten
+  const [aw, ah] = aspect.split('/').map(Number);
+  stage.style.maxWidth = ah > aw ? '300px' : '460px';
+  img.src = src;
+  document.getElementById('crop-zoom').value = cropCtx.zoom;
+  cropRender();
+  document.getElementById('modal-crop').style.display = 'flex';
+  stage.focus();
+}
+
+function cropRender() {
+  const [x, y] = cropCtx.pos;
+  const img = document.getElementById('crop-img');
+  img.style.cssText = `--px:${x}%;--py:${y}%;--z:${cropCtx.zoom}`;
+  document.getElementById('crop-zoom-val').textContent = Math.round(cropCtx.zoom * 100) + ' %';
+}
+
+function cropSetZoom(v) {
+  cropCtx.zoom = cropClamp(parseFloat(v) || 1, 1, 3);
+  document.getElementById('crop-zoom').value = cropCtx.zoom;
+  cropRender();
+}
+function cropStep(d) { cropSetZoom(Math.round((cropCtx.zoom + d) * 100) / 100); }
+
+// Verschieben: das Bild folgt dem Finger/der Maus 1:1. Gesamtweg je Prozent von pos
+// = (Ueberstand durch "cover" * Zoom + Zoom-Verschiebung) / 100 - siehe .crop in components.css.
+function cropDragSetup() {
+  const stage = document.getElementById('crop-stage');
+  let start = null;
+  const range = () => {
+    const img = document.getElementById('crop-img');
+    const bw = stage.clientWidth, bh = stage.clientHeight, z = cropCtx.zoom;
+    const nw = img.naturalWidth || bw, nh = img.naturalHeight || bh;
+    const s = Math.max(bw / nw, bh / nh);
+    return [z * Math.max(0, nw * s - bw) + (z - 1) * bw, z * Math.max(0, nh * s - bh) + (z - 1) * bh];
+  };
+  const move = (dx, dy, from) => {
+    const [rx, ry] = range();
+    cropCtx.pos = [
+      rx > 1 ? cropRound(cropClamp(from[0] - dx * 100 / rx, 0, 100)) : from[0],
+      ry > 1 ? cropRound(cropClamp(from[1] - dy * 100 / ry, 0, 100)) : from[1],
+    ];
+    cropRender();
+  };
+  stage.addEventListener('pointerdown', e => {
+    start = { x: e.clientX, y: e.clientY, pos: [...cropCtx.pos] };
+    stage.setPointerCapture(e.pointerId);
+    stage.classList.add('is-dragging');
+  });
+  stage.addEventListener('pointermove', e => { if (start) move(e.clientX - start.x, e.clientY - start.y, start.pos); });
+  const end = () => { start = null; stage.classList.remove('is-dragging'); };
+  stage.addEventListener('pointerup', end);
+  stage.addEventListener('pointercancel', end);
+  stage.addEventListener('keydown', e => {   // Pfeiltasten verschieben, +/- zoomen
+    const k = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+    if (k) { e.preventDefault(); move(k[0] * -6, k[1] * -6, cropCtx.pos); }
+    if (e.key === '+' || e.key === '=') cropStep(0.1);
+    if (e.key === '-') cropStep(-0.1);
+  });
+  stage.addEventListener('wheel', e => { e.preventDefault(); cropStep(e.deltaY < 0 ? 0.1 : -0.1); }, { passive: false });
+}
+
+function applyCrop() {
+  const { pos, zoom, onApply } = cropCtx;
+  closeModal('modal-crop');
+  onApply({ pos: `${pos[0]}% ${pos[1]}%`, zoom: Math.round(zoom * 100) / 100 });
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
    STARTSEITE — Admin: "Aktuelles" und Highlights (api/home.php, data/home.json)
    ═══════════════════════════════════════════════════════════════════════ */
 const MAX_HIGHLIGHTS = 4; // gleicher Wert wie HOME_MAX_HIGHLIGHTS in partials/home-data.php
-let homeData      = null; // { highlights: [workId, …], news: [{id,title,text,image,from,to}, …] }
+let homeData      = null; // { highlights: [workId, …], news: [{id,title,text,images:[{src,alt,pos,zoom}],from,to}, …], focus, hero:{eyebrow,image} }
 let editingNewsId = null;
-let newsImage     = '';
+let newsImages    = []; // Bilder des Eintrags im Dialog: [{src, alt, pos, zoom}]
+const NEWS_ASPECT = '16/10';
 
 const todayStr = () => new Date().toLocaleDateString('sv-SE'); // YYYY-MM-DD in lokaler Zeit
 const fmtDate  = d => d.split('-').reverse().join('.');
@@ -1387,8 +1588,13 @@ async function loadHome() {
     highlights: ids.filter(id => galleryData.works.some(w => w.id === id)),
     news: Array.isArray(data.news) ? data.news : [],
     focus: data.focus && typeof data.focus === 'object' && !Array.isArray(data.focus) ? data.focus : {}, // Werk-ID -> Ausschnitt
+    hero: {
+      eyebrow: String(data.hero?.eyebrow || ''),
+      image: data.hero?.image?.src ? { src: data.hero.image.src, alt: data.hero.image.alt || '', pos: data.hero.image.pos || '50% 50%', zoom: cropZoomOf(data.hero.image) } : null,
+    },
   };
   document.getElementById('max-highlights').textContent = MAX_HIGHLIGHTS;
+  renderHeroAdmin();
   renderNews();
   renderHighlights();
 }
@@ -1427,6 +1633,13 @@ function newsPeriodText(n) {
   return 'unbefristet';
 }
 
+// Bilder eines Eintrags (neue Form "images", ältere Einträge: einzelnes "image")
+function newsImagesOf(n) {
+  const list = Array.isArray(n.images) ? n.images : (n.image ? [n.image] : []);
+  return list.map(i => typeof i === 'string' ? { src: i } : i).filter(i => i?.src);
+}
+const newsFirstImage = n => newsImagesOf(n)[0]?.src || '';
+
 function renderNews() {
   const list = document.getElementById('news-list');
   if (!homeData.news.length) {
@@ -1438,10 +1651,10 @@ function renderNews() {
   list.innerHTML = sorted.map(n => {
     const [label, cls] = newsStatus(n);
     return `<div class="work-row${cls === 'is-expired' ? ' is-dimmed' : ''}">
-    <img src="${escHtml(n.image)}" alt="" loading="lazy">
+    <img src="${escHtml(newsFirstImage(n))}" alt="" loading="lazy">
     <div class="work-info">
       <div class="work-title">${escHtml(n.title)} <span class="badge ${cls}">${label}</span></div>
-      <div class="work-meta">${escHtml(newsPeriodText(n))}</div>
+      <div class="work-meta">${escHtml(newsPeriodText(n))}${newsImagesOf(n).length > 1 ? ` · ${newsImagesOf(n).length} Bilder` : ''}</div>
     </div>
     <div class="work-actions">
       <button class="btn-secondary" onclick="openNewsModal('${escHtml(n.id)}')">Bearbeiten</button>
@@ -1451,12 +1664,37 @@ function renderNews() {
   }).join('');
 }
 
-function setNewsImage(url) {
-  newsImage = url || '';
-  const img = document.getElementById('n-preview');
-  img.src = newsImage;
-  img.style.display = newsImage ? 'inline-block' : 'none';
-  document.getElementById('n-placeholder').style.display = newsImage ? 'none' : 'block';
+function renderNewsImages() {
+  document.getElementById('n-images').innerHTML = newsImages.map((c, i) => `<div class="img-item">
+    ${cropThumb(c, NEWS_ASPECT)}
+    <div class="img-actions">
+      <button type="button" class="btn-secondary" onclick="editNewsCrop(${i})" title="Zoom und Ausschnitt">Ausschnitt</button>
+      <button type="button" class="btn-secondary" onclick="moveNewsImage(${i}, -1)" ${i === 0 ? 'disabled' : ''} title="Nach vorn">←</button>
+      <button type="button" class="btn-secondary" onclick="moveNewsImage(${i}, 1)" ${i === newsImages.length - 1 ? 'disabled' : ''} title="Nach hinten">→</button>
+      <button type="button" class="btn-danger" onclick="removeNewsImage(${i})" title="Bild entfernen">×</button>
+    </div>
+  </div>`).join('') + `<label class="img-add">
+    <input type="file" accept="image/*" multiple style="display:none" onchange="handleNewsFile(this)">
+    <span>+ Bilder hinzufügen</span><small>mehrere auf einmal möglich · JPG, PNG, WEBP</small>
+  </label>`;
+}
+
+function editNewsCrop(i) {
+  const c = newsImages[i];
+  openCropEditor({
+    src: c.src, aspect: NEWS_ASPECT, pos: c.pos, zoom: c.zoom, title: 'Ausschnitt für „Aktuelles“',
+    onApply: v => { newsImages[i] = { ...c, ...v }; renderNewsImages(); },
+  });
+}
+
+function moveNewsImage(i, delta) {
+  [newsImages[i], newsImages[i + delta]] = [newsImages[i + delta], newsImages[i]];
+  renderNewsImages();
+}
+
+function removeNewsImage(i) {
+  newsImages.splice(i, 1);
+  renderNewsImages();
 }
 
 function openNewsModal(id) {
@@ -1467,22 +1705,22 @@ function openNewsModal(id) {
   document.getElementById('n-text').value  = n?.text  || '';
   document.getElementById('n-from').value  = n?.from  || '';
   document.getElementById('n-to').value    = n?.to    || '';
-  document.getElementById('n-file').value  = '';
-  setNewsImage(n?.image);
+  newsImages = n ? newsImagesOf(n).map(c => ({ src: c.src, alt: c.alt || '', pos: c.pos || '50% 50%', zoom: cropZoomOf(c) })) : [];
+  renderNewsImages();
   hideError('modal-news-error');
   document.getElementById('modal-news').style.display = 'flex';
 }
 
 async function handleNewsFile(input) {
-  const file = input.files[0];
-  if (!file) return;
-  try {
-    setNewsImage(await uploadImage(file));
-    hideError('modal-news-error');
-  } catch (e) {
-    showError('modal-news-error', e.message);
-  }
+  const files = Array.from(input.files || []).filter(f => f.type.startsWith('image/'));
   input.value = '';
+  hideError('modal-news-error');
+  let failed = 0;
+  for (const file of files) {
+    try { newsImages.push({ src: await uploadImage(file), alt: '', pos: '50% 50%', zoom: 1 }); renderNewsImages(); }
+    catch (e) { failed++; showError('modal-news-error', e.message); }
+  }
+  if (failed > 1) showError('modal-news-error', `${failed} Bilder konnten nicht hochgeladen werden.`);
 }
 
 async function saveNews() {
@@ -1493,10 +1731,10 @@ async function saveNews() {
   const to    = document.getElementById('n-to').value;
 
   if (!title)     { showError('modal-news-error', 'Bitte eine Überschrift eingeben.'); return; }
-  if (!newsImage) { showError('modal-news-error', 'Bitte ein Bild auswählen.'); return; }
+  if (!newsImages.length) { showError('modal-news-error', 'Bitte mindestens ein Bild hinzufügen.'); return; }
   if (from && to && to < from) { showError('modal-news-error', '„Bis“ darf nicht vor „Von“ liegen.'); return; }
 
-  const entry = { id: editingNewsId || 'n' + Date.now(), title, text, image: newsImage, from, to };
+  const entry = { id: editingNewsId || 'n' + Date.now(), title, text, image: newsImages[0].src, images: newsImages, from, to };
   const previous = homeData.news;
   homeData.news = editingNewsId
     ? previous.map(n => n.id === editingNewsId ? entry : n)
@@ -1531,8 +1769,76 @@ async function deleteNews(id) {
   renderNews();
 }
 
+/* ── Startbereich: Stichpunkte + Startbild ── */
+const DEFAULT_HERO_IMAGE   = '/uploads/works/11-mischtechnik-auf-papier-50-cm-x-65-cmi.jpg'; // wie HERO_DEFAULT_IMAGE in home-data.php
+const DEFAULT_HERO_EYEBROW = 'Malerei · Skulptur · Radierungen';
+const HERO_ASPECT = '3/4';
+
+const heroImageNow = () => homeData.hero.image || { src: DEFAULT_HERO_IMAGE, alt: '', pos: '50% 50%', zoom: 1 };
+
+function renderHeroAdmin() {
+  const h = homeData.hero;
+  document.getElementById('hero-admin').innerHTML = `<div class="hero-admin-row">
+    ${cropThumb(heroImageNow(), HERO_ASPECT, 'width:120px;flex:none')}
+    <div class="hero-admin-fields">
+      <label class="mini-field">Stichpunkte über dem Namen
+        <input type="text" value="${escAttr(h.eyebrow)}" placeholder="${escAttr(DEFAULT_HERO_EYEBROW)}" oninput="homeData.hero.eyebrow = this.value"></label>
+      <div class="img-actions">
+        <button type="button" class="btn-secondary" onclick="openHighlightPicker('hero')">Aus der Galerie wählen</button>
+        <label class="btn-secondary" style="cursor:pointer">Bild hochladen<input type="file" accept="image/*" style="display:none" onchange="heroUpload(this)"></label>
+        <button type="button" class="btn-secondary" onclick="editHeroCrop()">Ausschnitt</button>
+        ${h.image ? '<button type="button" class="btn-secondary" onclick="resetHeroImage()">Standardbild</button>' : ''}
+      </div>
+    </div>
+  </div>`;
+}
+
+function setHeroImage(src, alt) {
+  homeData.hero.image = { src, alt: alt || '', pos: '50% 50%', zoom: 1 };
+  renderHeroAdmin();
+}
+
+function pickHeroWork(id) {
+  const w = galleryData.works.find(x => x.id === id);
+  if (!w) return;
+  setHeroImage(workImagesOf(w)[0] || '', w.title);
+  closeModal('modal-pick');
+}
+
+async function heroUpload(input) {
+  const file = input.files[0];
+  input.value = '';
+  if (!file) return;
+  try { setHeroImage(await uploadImage(file)); hideError('hero-error'); }
+  catch (e) { showError('hero-error', e.message); }
+}
+
+function editHeroCrop() {
+  const c = heroImageNow();
+  openCropEditor({
+    src: c.src, aspect: HERO_ASPECT, pos: c.pos, zoom: c.zoom, title: 'Ausschnitt für das Startbild',
+    onApply: v => { homeData.hero.image = { ...c, ...v }; renderHeroAdmin(); },
+  });
+}
+
+function resetHeroImage() {
+  homeData.hero.image = null;
+  renderHeroAdmin();
+}
+
+async function saveHero() {
+  hideError('hero-error');
+  try {
+    await saveHome();
+    showToast('Startbereich gespeichert');
+  } catch (e) {
+    showError('hero-error', e.message);
+  }
+}
+
 /* ── Highlights ── */
 /* ── Highlights: quadratischen Ausschnitt wählen ── */
+let pickMode    = 'highlights'; // wofür der Auswahl-Dialog gerade offen ist: 'highlights' oder 'hero'
 let focusWorkId = null;
 let focusPos    = '50% 50%';
 
@@ -1618,7 +1924,9 @@ function moveHighlight(i, delta) {
   setHighlights(ids);
 }
 
-function openHighlightPicker() {
+function openHighlightPicker(mode = 'highlights') {
+  pickMode = mode;
+  document.getElementById('pick-title').textContent = mode === 'hero' ? 'Startbild aus der Galerie wählen' : 'Highlights auswählen';
   const sel = document.getElementById('pick-style');
   sel.innerHTML = '<option value="">Alle Stile</option>' +
     galleryData.styles.map(s => `<option value="${escHtml(s.id)}">${escHtml(s.name)}</option>`).join('');
@@ -1629,10 +1937,11 @@ function openHighlightPicker() {
 function renderPickGrid() {
   const styleId = document.getElementById('pick-style').value;
   const works   = galleryData.works.filter(w => !styleId || w.styleId === styleId);
-  document.getElementById('pick-hint').textContent =
-    `${homeData.highlights.length} von ${MAX_HIGHLIGHTS} ausgewählt – zum Auswählen oder Abwählen anklicken.`;
+  document.getElementById('pick-hint').textContent = pickMode === 'hero'
+    ? 'Das angeklickte Werk wird zum Startbild.'
+    : `${homeData.highlights.length} von ${MAX_HIGHLIGHTS} ausgewählt – zum Auswählen oder Abwählen anklicken.`;
   document.getElementById('pick-grid').innerHTML = works.map(w => {
-    const selected = homeData.highlights.includes(w.id);
+    const selected = pickMode === 'hero' ? false : homeData.highlights.includes(w.id);
     return `<button type="button" class="pick-tile${selected ? ' selected' : ''}" onclick="togglePick('${escHtml(w.id)}')">
       <img src="${escHtml(workImagesOf(w)[0] || '')}" alt="" loading="lazy">
       <span>${escHtml(w.title)}</span>
@@ -1641,6 +1950,7 @@ function renderPickGrid() {
 }
 
 function togglePick(id) {
+  if (pickMode === 'hero') return pickHeroWork(id);
   if (homeData.highlights.includes(id)) return setHighlights(homeData.highlights.filter(x => x !== id));
   if (homeData.highlights.length >= MAX_HIGHLIGHTS) return showToast(`Maximal ${MAX_HIGHLIGHTS} Highlights – zuerst eines abwählen.`);
   setHighlights([...homeData.highlights, id]);
