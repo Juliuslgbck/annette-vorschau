@@ -1771,7 +1771,7 @@ async function deleteNews(id) {
 
 /* ── Startbereich: Stichpunkte + Startbild ── */
 const DEFAULT_HERO_IMAGE   = '/uploads/works/11-mischtechnik-auf-papier-50-cm-x-65-cmi.jpg'; // wie HERO_DEFAULT_IMAGE in home-data.php
-const DEFAULT_HERO_EYEBROW = 'Malerei · Skulptur · Radierungen';
+const DEFAULT_HERO_EYEBROW = 'Malerei · Skulptur · Radierung';
 const HERO_ASPECT = '3/4';
 
 const heroImageNow = () => homeData.hero.image || { src: DEFAULT_HERO_IMAGE, alt: '', pos: '50% 50%', zoom: 1 };
