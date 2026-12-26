@@ -338,3 +338,157 @@
   font-style: italic;
   text-align: center;
 }
+
+/* ── Drucke & Postkarten anfragen (assets/js/anfrage.js) ── */
+.aprint {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.7rem;
+}
+
+.apbtn {
+  padding: 0.45rem 0.9rem;
+  border: 1px solid var(--line-brand);
+  border-radius: 1px;
+  background: transparent;
+  color: var(--brand);
+  cursor: pointer;
+  font-family: var(--font-body);
+  font-size: 0.64rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  transition: background 0.2s, border-color 0.2s;
+}
+
+.apbtn:hover {
+  border-color: var(--brand);
+}
+
+.apbtn[aria-pressed="true"] {
+  border-color: var(--brand);
+  background: rgba(139, 34, 82, 0.08);
+}
+
+.apill {
+  position: fixed;
+  right: 1rem;
+  bottom: 1rem;
+  z-index: 900;
+  padding: 0.7rem 1.2rem;
+  border: 0;
+  border-radius: 99px;
+  background: var(--brand);
+  box-shadow: 0 6px 18px -6px rgba(0, 0, 0, 0.45);
+  color: #fff;
+  cursor: pointer;
+  font-family: var(--font-body);
+  font-size: 0.74rem;
+  letter-spacing: 0.08em;
+}
+
+.apill[hidden] {
+  display: none;
+}
+
+.apill:hover {
+  background: var(--brand-dark);
+}
+
+.apill-n {
+  display: inline-block;
+  min-width: 1.4em;
+  margin-left: 0.3rem;
+  padding: 0 0.35em;
+  border-radius: 99px;
+  background: #fff;
+  color: var(--brand);
+  font-weight: 500;
+  text-align: center;
+}
+
+.mbox.mbox-wide {
+  max-width: 560px;
+}
+
+.arow {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.55rem 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.arow img {
+  flex: none;
+  width: 52px;
+  height: 52px;
+  background: var(--bg-strong);
+  object-fit: cover;
+}
+
+.arow-t {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-style: italic;
+  line-height: 1.25;
+}
+
+.arow-k {
+  display: block;
+  color: var(--text-faint);
+  font-family: var(--font-body);
+  font-size: 0.6rem;
+  font-style: normal;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.mbox .arow input {
+  flex: none;
+  width: 3.6rem;
+  text-align: center;
+}
+
+.arow-x {
+  flex: none;
+  width: 2rem;
+  height: 2rem;
+  border: 0;
+  background: none;
+  color: var(--text-soft);
+  cursor: pointer;
+  font-size: 1.3rem;
+  line-height: 1;
+}
+
+.arow-x:hover {
+  color: var(--brand);
+}
+
+.aempty {
+  padding: 1rem 0;
+  color: var(--text-soft);
+  font-size: 0.85rem;
+}
+
+.adsgvo {
+  margin-top: 0.9rem;
+  color: var(--text-faint);
+  font-size: 0.7rem;
+}
+
+.astatus {
+  margin-top: 0.85rem;
+  font-size: 0.8rem;
+}
+
+.astatus.is-success {
+  color: #3d6b3d;
+}
+
+.astatus.is-error {
+  color: var(--brand);
+}

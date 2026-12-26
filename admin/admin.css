@@ -1180,3 +1180,74 @@ a.section-btn { display: inline-flex; align-items: center; text-decoration: none
   color: var(--ink);
   background: var(--sand);
 }
+
+/* ─── Druck-Anfragen ─────────────────────────────────────────────────────── */
+.nav-badge {
+  margin-left: .4rem;
+  padding: 0 .45rem;
+  border-radius: 99px;
+  background: var(--red);
+  color: var(--white);
+  font: 500 .68rem/1.5 'Jost', sans-serif;
+}
+.section-btn.active .nav-badge { background: var(--white); color: var(--gold); }
+
+.orders-list { display: flex; flex-direction: column; gap: 1rem; }
+
+.order-card {
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--gold);
+  border-radius: var(--radius);
+  padding: .9rem 1rem;
+  box-shadow: var(--shadow);
+}
+.order-card.is-bearbeitung { border-left-color: #2c5a94; }
+.order-card.is-erledigt    { border-left-color: var(--line); opacity: .7; }
+.order-card.is-linked      { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+.order-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: .6rem;
+}
+.order-head .work-meta { white-space: normal; }
+.order-head select {
+  padding: .4rem .6rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  font: inherit;
+  font-size: .82rem;
+}
+
+.order-items { display: flex; flex-direction: column; gap: .4rem; }
+.order-item {
+  display: flex;
+  align-items: center;
+  gap: .8rem;
+  padding: .4rem 0;
+  border-top: 1px solid var(--line);
+}
+.order-item img { width: 56px; height: 56px; object-fit: cover; border-radius: 4px; flex-shrink: 0; }
+.order-item-info { flex: 1; min-width: 0; }
+.order-kind {
+  flex-shrink: 0;
+  padding: .15rem .7rem;
+  border-radius: 99px;
+  background: var(--sand-d);
+  font: 500 .78rem/1.5 'Jost', sans-serif;
+}
+.order-kind-postkarte { background: #e4ecf7; color: #2c5a94; }
+.order-kind-druck     { background: #f3e4ec; color: #8b2252; }
+
+.order-msg {
+  margin-top: .6rem;
+  padding: .6rem .8rem;
+  border-left: 3px solid var(--line);
+  background: var(--sand-d);
+  font-size: .85rem;
+  white-space: pre-wrap;
+}
+.order-head a { color: var(--gold); }

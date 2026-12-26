@@ -9,6 +9,7 @@ const API = {
   upload:   '/api/upload.php',
   describe: '/api/describe.php',
   backup:   '/api/backup.php',
+  orders:   '/api/orders.php',
 };
 
 // ── Globaler State ──────────────────────────────────────────────────────────
@@ -108,6 +109,10 @@ async function startApp() {
   showScreen('app');
   await loadGallery();
   renderStylesOverview();
+  await loadOrders(); // fuer das Zaehl-Symbol "neu" am Reiter
+  // Link aus der Benachrichtigungs-Mail: /admin/?anfrage=<id>
+  const linked = new URLSearchParams(location.search).get('anfrage');
+  if (linked) showSection('anfragen', document.getElementById('sbtn-anfragen'), linked);
 }
 
 async function loadGallery() {
@@ -754,8 +759,9 @@ const MONAT_NAMEN_ADMIN = ['Januar','Februar','März','April','Mai','Juni','Juli
 const TAG_NAMEN_ADMIN   = ['Mo','Di','Mi','Do','Fr','Sa','So'];
 
 /* ── Section-Switcher ── */
-function showSection(name, btn) {
+function showSection(name, btn, focusId) {
   document.getElementById('section-galerie').style.display       = name === 'galerie'       ? 'block' : 'none';
+  document.getElementById('section-anfragen').style.display      = name === 'anfragen'      ? 'block' : 'none';
   document.getElementById('section-startseite').style.display    = name === 'startseite'    ? 'block' : 'none';
   document.getElementById('section-kurse').style.display         = name === 'kurse'         ? 'block' : 'none';
   document.getElementById('section-ueber').style.display         = name === 'ueber'         ? 'block' : 'none';
@@ -764,6 +770,7 @@ function showSection(name, btn) {
   document.querySelectorAll('.section-btn').forEach(b => b.classList.remove('active'));
   btn.classList.add('active');
   if (name === 'startseite') loadHome();
+  if (name === 'anfragen') loadOrders(focusId);
   if ((name === 'ueber' || name === 'impressum') && !pagesData) loadPages();
   if (name === 'kurse' && !coursesData) loadCourses();
   if (name === 'einstellungen' && !settingsData) loadSettings();
@@ -1954,4 +1961,84 @@ function togglePick(id) {
   if (homeData.highlights.includes(id)) return setHighlights(homeData.highlights.filter(x => x !== id));
   if (homeData.highlights.length >= MAX_HIGHLIGHTS) return showToast(`Maximal ${MAX_HIGHLIGHTS} Highlights – zuerst eines abwählen.`);
   setHighlights([...homeData.highlights, id]);
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   DRUCK-ANFRAGEN — Admin (api/orders.php)
+   ═══════════════════════════════════════════════════════════════════════ */
+const ORDER_KINDS  = { postkarte: 'Postkarte', druck: 'Druck (Poster)' };
+const ORDER_STATUS = { neu: 'Neu', bearbeitung: 'In Bearbeitung', erledigt: 'Erledigt' };
+let ordersData = [];
+
+async function loadOrders(focusId) {
+  hideError('orders-error');
+  const res  = await fetch(API.orders).catch(() => null);
+  const data = await res?.json().catch(() => null);
+  if (!data?.ok) { showError('orders-error', data?.error || 'Die Anfragen konnten nicht geladen werden.'); return; }
+  ordersData = data.orders;
+  renderOrders(focusId);
+}
+
+function renderOrders(focusId) {
+  const open = ordersData.filter(o => o.status === 'neu').length;
+  const badge = document.getElementById('orders-badge');
+  badge.textContent = open;
+  badge.style.display = open ? 'inline-block' : 'none';
+
+  const list = document.getElementById('orders-list');
+  if (!ordersData.length) {
+    list.innerHTML = '<p style="color:var(--ink-f);padding:1rem 0">Noch keine Anfragen.</p>';
+    return;
+  }
+  list.innerHTML = ordersData.map(o => {
+    const when  = new Date(o.created).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' });
+    const items = (o.items || []).map(it => `<div class="order-item">
+      <img src="${escHtml(it.image)}" alt="" loading="lazy">
+      <div class="order-item-info">
+        <div class="work-title">${escHtml(it.title)}</div>
+        <div class="work-meta">${escHtml(it.technique || '')}</div>
+      </div>
+      <span class="order-kind order-kind-${escHtml(it.kind)}">${it.qty} × ${escHtml(ORDER_KINDS[it.kind] || it.kind)}</span>
+    </div>`).join('');
+    const statusOpts = Object.entries(ORDER_STATUS)
+      .map(([k, v]) => `<option value="${k}"${o.status === k ? ' selected' : ''}>${v}</option>`).join('');
+    return `<div class="order-card is-${escHtml(o.status)}${o.id === focusId ? ' is-linked' : ''}" id="order-${escHtml(o.id)}">
+      <div class="order-head">
+        <div>
+          <div class="work-title">${escHtml(o.name)} · <a href="mailto:${escHtml(o.email)}">${escHtml(o.email)}</a></div>
+          <div class="work-meta">${escHtml(when)}${o.mailFailed ? ' · <span style="color:var(--red)">Benachrichtigungs-Mail ging nicht raus</span>' : ''}</div>
+        </div>
+        <div class="work-actions">
+          <select onchange="setOrderStatus('${escHtml(o.id)}', this.value)" aria-label="Status">${statusOpts}</select>
+          <button class="btn-danger" onclick="deleteOrder('${escHtml(o.id)}')">Löschen</button>
+        </div>
+      </div>
+      <div class="order-items">${items}</div>
+      ${o.message ? `<div class="order-msg">${escHtml(o.message)}</div>` : ''}
+    </div>`;
+  }).join('');
+  if (focusId) document.getElementById('order-' + focusId)?.scrollIntoView({ block: 'center' });
+}
+
+async function orderAction(action, id, extra) {
+  const res = await fetch(API.orders + '?action=' + action, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrfToken },
+    body: JSON.stringify({ id, ...extra })
+  }).catch(() => null);
+  const data = await res?.json().catch(() => null);
+  if (!data?.ok) { showToast(data?.error || 'Das hat nicht geklappt.'); return false; }
+  return true;
+}
+
+async function setOrderStatus(id, status) {
+  if (await orderAction('status', id, { status })) showToast('Status gespeichert');
+  await loadOrders();
+}
+
+async function deleteOrder(id) {
+  const o = ordersData.find(x => x.id === id);
+  if (!confirm(`Anfrage von ${o?.name || 'dieser Person'} wirklich löschen? Das lässt sich nicht rückgängig machen.`)) return;
+  if (await orderAction('delete', id)) showToast('Anfrage gelöscht');
+  await loadOrders();
 }

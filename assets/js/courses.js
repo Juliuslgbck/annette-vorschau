@@ -309,10 +309,10 @@
       <div class="panel-intro">
         <p class="panel-eyebrow">${esc(data.eyebrow)}</p>
         <h2>${esc(data.title)}</h2>
+        <div class="foto-wide">${foto("atelier", data, 0)}</div>
         <p>${esc(data.description)}</p>
       </div>
       <div class="panel-body">
-        <div class="foto-wide">${foto("atelier", data, 0)}</div>
         <div class="foto-strip">
           ${foto("atelier", data, 1)}
           ${foto("atelier", data, 2)}

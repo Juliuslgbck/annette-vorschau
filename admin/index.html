@@ -9,8 +9,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Admin · Annette Gerke-Bischoff</title>
-<link rel="stylesheet" href="assets/css/fonts.css?v=1797896240">
-<link rel="stylesheet" href="admin/admin.css?v=1797896405">
+<link rel="stylesheet" href="assets/css/fonts.css?v=1798308832">
+<link rel="stylesheet" href="admin/admin.css?v=1798157329">
 </head>
 <body>
 
@@ -36,6 +36,7 @@
       <button class="section-btn"        id="sbtn-startseite"    onclick="showSection('startseite',this)">Startseite</button>
       <button class="section-btn active" id="sbtn-galerie"       onclick="showSection('galerie',this)">Galerie</button>
       <button class="section-btn"        id="sbtn-kurse"         onclick="showSection('kurse',this)">Kursangebote</button>
+      <button class="section-btn"        id="sbtn-anfragen"      onclick="showSection('anfragen',this)">Anfragen<span class="nav-badge" id="orders-badge" style="display:none"></span></button>
       <button class="section-btn"        id="sbtn-ueber"         onclick="showSection('ueber',this)">Über mich</button>
       <button class="section-btn"        id="sbtn-impressum"     onclick="showSection('impressum',this)">Impressum</button>
       <button class="section-btn"        id="sbtn-einstellungen" onclick="showSection('einstellungen',this)">Einstellungen</button>
@@ -187,6 +188,17 @@
       <div style="margin-top:1.5rem;padding-top:1rem;border-top:1px solid var(--line);text-align:right">
         <button class="btn-primary" onclick="saveCourses()">Änderungen speichern</button>
       </div>
+    </div>
+
+    <!-- ══════════ SEKTION: DRUCK-ANFRAGEN ══════════ -->
+    <div id="section-anfragen" style="display:none">
+      <div class="view-head" style="margin-bottom:1.5rem">
+        <h2>Anfragen: Drucke &amp; Postkarten</h2>
+        <button class="btn-secondary" onclick="loadOrders()">Aktualisieren</button>
+      </div>
+      <p class="section-hint">Besucher können bei den Werken Drucke und Postkarten vormerken und in einer Liste anfragen. Jede Anfrage kommt hier an und als E-Mail mit Link hierher. Der Status ist nur für dich zur Übersicht: Neu, In Bearbeitung, Erledigt.</p>
+      <div id="orders-list" class="orders-list"></div>
+      <div id="orders-error" class="error-msg" style="display:none;margin-top:1rem"></div>
     </div>
 
     <!-- ══════════ SEKTION: ÜBER MICH ══════════ -->
@@ -403,7 +415,7 @@
 </div>
 
 <div id="toast" class="toast" style="display:none"></div>
-<script src="assets/js/angebot.js?v=1797896188"></script>
-<script src="admin/admin.js?v=1797896770"></script>
+<script src="assets/js/angebot.js?v=1798308830"></script>
+<script src="admin/admin.js?v=1798157134"></script>
 </body>
 </html>

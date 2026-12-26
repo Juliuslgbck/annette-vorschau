@@ -220,6 +220,8 @@
         button.addEventListener("click", () => openModal(work));
       }
       details.append(button);
+      // Drucke und Postkarten gibt es auch von verkauften Werken
+      if (window.Anfrage) details.append(window.Anfrage.actions(work));
 
       item.append(imageWrap, details);
       wrap.append(item);

@@ -33,7 +33,7 @@
 <link rel="icon" type="image/png" sizes="16x16" href="media/favicon/favicon-16.png">
 <link rel="apple-touch-icon" sizes="180x180" href="media/favicon/apple-touch-icon.png">
 
-<link rel="stylesheet" href="assets/css/main.css?v=1797896240">
+<link rel="stylesheet" href="assets/css/main.css?v=1798308832">
 
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"LocalBusiness","additionalType":"https://schema.org/ArtGallery","name":"Annette Gerke-Bischoff","description":"Atelier für Malerei (Aquarell, Mischtechnik) mit Verkauf von Originalwerken sowie Mal- und Kreativkursen.","url":"https://annettegerkebischoff.de/","image":"https://annettegerkebischoff.de/uploads/works/11-mischtechnik-auf-papier-50-cm-x-65-cmi.jpg","telephone":"+49-5241-5270280","email":"annettegerke3@aol.com","address":{"@type":"PostalAddress","streetAddress":"Rudolf-Harbig-Weg 3","postalCode":"33332","addressLocality":"Gütersloh","addressCountry":"DE"},"founder":{"@type":"Person","name":"Annette Gerke-Bischoff"}}</script>
@@ -119,6 +119,33 @@
 
 </div><!-- /site-wrap -->
 
+<!-- bewusst ausserhalb von .site-wrap: dessen Stapelebene liegt sonst unter der Navigation -->
+<!-- ANFRAGE-LISTE: Drucke und Postkarten (assets/js/anfrage.js, api/orders.php) -->
+<button type="button" class="apill" id="apill" hidden>Anfrage-Liste <span class="apill-n" id="apill-n">0</span></button>
+<div class="moverlay" id="amodal">
+  <div class="mbox mbox-wide" role="dialog" aria-modal="true" aria-labelledby="a-title">
+    <p class="meyebrow">Drucke &amp; Postkarten</p>
+    <h3 id="a-title">Ihre Anfrage-Liste</h3>
+    <p class="mmeta">Unverbindlich: Annette meldet sich mit Formaten, Preisen und Versand per E-Mail bei Ihnen.</p>
+    <div id="alist"></div>
+    <div id="aform">
+      <label for="a-name">Ihr Name</label><input type="text" id="a-name" autocomplete="name" placeholder="z.B. Maria Müller">
+      <label for="a-email">Ihre E-Mail</label><input type="email" id="a-email" autocomplete="email" placeholder="ihre@email.de">
+      <label for="a-msg">Nachricht (optional)</label><textarea id="a-msg" placeholder="z.B. gewünschtes Format, Lieferadresse …"></textarea>
+      <div class="kontakt-hp" aria-hidden="true">
+        <label for="a-web">Website</label>
+        <input type="text" id="a-web" tabindex="-1" autocomplete="off">
+      </div>
+      <p class="adsgvo">Ihre Angaben werden nur zur Bearbeitung der Anfrage verwendet, siehe <a href="impressum.html">Datenschutz</a>.</p>
+    </div>
+    <p class="astatus" id="a-status" role="status"></p>
+    <div class="mbtns">
+      <button type="button" class="mcancel" id="a-close">Schließen</button>
+      <button type="button" class="msend" id="a-send">Anfrage senden</button>
+    </div>
+  </div>
+</div>
+
 <footer class="site-footer">
   <div class="site-footer-cols">
     <div class="site-footer-col">
@@ -155,7 +182,8 @@
   </div>
 </footer>
 
-<script src="assets/js/common.js?v=1797896188"></script>
-<script src="assets/js/gallery.js?v=1797896188"></script>
+<script src="assets/js/common.js?v=1798308830"></script>
+<script src="assets/js/anfrage.js?v=1798308830"></script>
+<script src="assets/js/gallery.js?v=1798308830"></script>
 </body>
 </html>

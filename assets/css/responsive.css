@@ -376,6 +376,10 @@
     letter-spacing: 0.14em;
   }
 
+  .aprint { gap: 8px; margin-top: 10px; }
+  .apbtn { flex: 1; height: 44px; padding: 0 8px; font-size: 11px; }
+  .apill { right: 12px; bottom: 12px; }
+
   /* ── Kurse ── */
   .kurs-wrap { padding: 0; }
 

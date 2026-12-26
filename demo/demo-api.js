@@ -93,6 +93,9 @@
 
     if (name === 'contact') return reply({ ok: false, error: 'Hier werden keine Nachrichten versendet.' }, 501);
 
+    // Druck-/Postkarten-Anfragen: in der Vorschau gibt es keine (Admin zeigt eine leere Liste), und es wird nichts versendet
+    if (name === 'orders') return post ? reply({ ok: false, error: 'Hier werden keine Anfragen versendet.' }, 501) : reply({ ok: true, orders: [] });
+
     return reply({ ok: false, error: 'Hier nicht verfügbar.' }, 404);
   }
 

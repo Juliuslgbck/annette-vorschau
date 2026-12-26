@@ -94,6 +94,11 @@
   margin-bottom: 0.5rem;
 }
 
+/* Atelier: das grosse Bild steht ueber der Beschreibung, direkt unter der Ueberschrift */
+.panel-intro .foto-wide .crop {
+  margin: 0.9rem 0 1.1rem;
+}
+
 .foto-strip {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
