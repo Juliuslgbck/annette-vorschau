@@ -109,6 +109,7 @@ async function startApp() {
   showScreen('app');
   await loadGallery();
   renderStylesOverview();
+  initAnfrageFields();
   await loadOrders(); // fuer das Zaehl-Symbol "neu" am Reiter
   // Link aus der Benachrichtigungs-Mail: /admin/?anfrage=<id>
   const linked = new URLSearchParams(location.search).get('anfrage');
@@ -276,6 +277,7 @@ function openEditWork(workId) {
   document.getElementById('w-price').value     = work.price || '';
   document.getElementById('w-desc').value      = work.description || '';
   document.getElementById('w-sold').checked    = !!work.sold;
+  setWorkAnfrage(work.anfrage);
 
   renderWorkImagesGrid();
   document.getElementById('modal-work').style.display = 'flex';
@@ -309,6 +311,7 @@ function resetWorkForm() {
   document.getElementById('w-desc').value      = '';
   document.getElementById('w-ai-context').value = '';
   document.getElementById('w-sold').checked    = false;
+  setWorkAnfrage(null);
   document.getElementById('w-ai-status').textContent = '';
   document.getElementById('w-ai-status').classList.remove('is-error');
 
@@ -441,10 +444,12 @@ async function saveWork() {
   const price     = document.getElementById('w-price').value.trim();
   const desc      = document.getElementById('w-desc').value.trim();
   const sold      = document.getElementById('w-sold').checked;
+  const anfrage   = readWorkAnfrage();
 
   if (!title) { showError('modal-error', 'Bitte einen Titel eingeben.'); return; }
 
   if (!workImages.length) { showError('modal-error', 'Bitte mindestens ein Bild hochladen.'); return; }
+  if (anfrage && anfrageProblem(anfrage)) { showError('modal-error', anfrageProblem(anfrage)); return; }
 
   const btn = document.getElementById('save-work-btn');
   btn.disabled = true;
@@ -454,6 +459,7 @@ async function saveWork() {
     const idx = galleryData.works.findIndex(w => w.id === editingWorkId);
     if (idx !== -1) {
       galleryData.works[idx] = { ...galleryData.works[idx], styleId, title, technique, price, description: desc, images: [...workImages], sold };
+      if (anfrage) galleryData.works[idx].anfrage = anfrage; else delete galleryData.works[idx].anfrage;
     }
   } else {
     // Neues Werk anlegen
@@ -461,6 +467,7 @@ async function saveWork() {
       id: 'w' + Date.now(),
       styleId, title, technique, price, description: desc, images: [...workImages], sold
     };
+    if (anfrage) newWork.anfrage = anfrage;
     galleryData.works.push(newWork);
   }
 
@@ -769,8 +776,9 @@ function showSection(name, btn, focusId) {
   document.getElementById('section-einstellungen').style.display = name === 'einstellungen' ? 'block' : 'none';
   document.querySelectorAll('.section-btn').forEach(b => b.classList.remove('active'));
   btn.classList.add('active');
+  btn.scrollIntoView({ block: 'nearest', inline: 'center' }); // Handy: Reiterleiste scrollt zum aktiven Reiter
   if (name === 'startseite') loadHome();
-  if (name === 'anfragen') loadOrders(focusId);
+  if (name === 'anfragen') { loadOrders(focusId); fillAnfrageStandard(); }
   if ((name === 'ueber' || name === 'impressum') && !pagesData) loadPages();
   if (name === 'kurse' && !coursesData) loadCourses();
   if (name === 'einstellungen' && !settingsData) loadSettings();
@@ -1964,9 +1972,74 @@ function togglePick(id) {
 }
 
 /* ═══════════════════════════════════════════════════════════════════════
-   DRUCK-ANFRAGEN — Admin (api/orders.php)
+   ANFRAGE-OPTIONEN: was man bei Werken anfragen kann (assets/js/arten.js)
+   Standard: galleryData.anfrage, pro Werk: work.anfrage (nur wenn abweichend)
    ═══════════════════════════════════════════════════════════════════════ */
-const ORDER_KINDS  = { postkarte: 'Postkarte', druck: 'Druck (Poster)' };
+function anfrageFieldsHtml() {
+  const AA = window.AnfrageArten;
+  const box = (attr, key, name) => `<label class="checkbox-label"><input type="checkbox" ${attr}="${key}"> ${escHtml(name)}</label>`;
+  return `<div class="opt-group"><div class="opt-title">Art</div>${AA.ARTEN.map(([k, n]) => box('data-art', k, n)).join('')}</div>
+    <div class="opt-group"><div class="opt-title">Druckformate in cm</div>${AA.FORMATE.map(([k, n]) => box('data-format', k, n)).join('')}</div>
+    <div class="opt-group"><div class="opt-title">Rahmen</div>${box('data-rahmen', '1', 'Drucke auch mit Rahmen anbieten')}</div>`;
+}
+
+function initAnfrageFields() {
+  for (const id of ['anfrage-standard-fields', 'w-anfrage-fields']) document.getElementById(id).innerHTML = anfrageFieldsHtml();
+  fillAnfrageStandard();
+}
+
+function setAnfrageFields(root, o) {
+  o = o || window.AnfrageArten.STANDARD;
+  root.querySelectorAll('[data-art]').forEach(i => { i.checked = (o.arten || []).includes(i.dataset.art); });
+  root.querySelectorAll('[data-format]').forEach(i => { i.checked = (o.formate || []).includes(i.dataset.format); });
+  root.querySelector('[data-rahmen]').checked = !!o.rahmen;
+}
+
+function getAnfrageFields(root) {
+  return {
+    arten:   [...root.querySelectorAll('[data-art]:checked')].map(i => i.dataset.art),
+    formate: [...root.querySelectorAll('[data-format]:checked')].map(i => i.dataset.format),
+    rahmen:  root.querySelector('[data-rahmen]').checked,
+  };
+}
+
+// Ein Druck ohne Format waere nicht bestellbar
+const anfrageProblem = o => o.arten.includes('druck') && !o.formate.length ? 'Bitte bei „Druck“ mindestens ein Format ankreuzen (oder „Druck“ abwählen).' : '';
+
+function fillAnfrageStandard() {
+  setAnfrageFields(document.getElementById('anfrage-standard-fields'), galleryData.anfrage);
+}
+
+async function saveAnfrageStandard() {
+  hideError('anfrage-standard-error');
+  const o = getAnfrageFields(document.getElementById('anfrage-standard-fields'));
+  if (anfrageProblem(o)) { showError('anfrage-standard-error', anfrageProblem(o)); return; }
+  galleryData.anfrage = o;
+  try {
+    await saveGallery();
+    showToast('Gespeichert');
+  } catch (e) {
+    showError('anfrage-standard-error', e.message);
+  }
+}
+
+function toggleWorkAnfrage() {
+  document.getElementById('w-anfrage-fields').style.display = document.getElementById('w-anfrage-eigen').checked ? 'block' : 'none';
+}
+
+function setWorkAnfrage(own) {
+  document.getElementById(own ? 'w-anfrage-eigen' : 'w-anfrage-standard').checked = true;
+  setAnfrageFields(document.getElementById('w-anfrage-fields'), own || galleryData.anfrage);
+  toggleWorkAnfrage();
+}
+
+function readWorkAnfrage() {
+  return document.getElementById('w-anfrage-eigen').checked ? getAnfrageFields(document.getElementById('w-anfrage-fields')) : null;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   ANFRAGEN — Admin (api/orders.php): Original, Postkarte, Druck (mit/ohne Rahmen)
+   ═══════════════════════════════════════════════════════════════════════ */
 const ORDER_STATUS = { neu: 'Neu', bearbeitung: 'In Bearbeitung', erledigt: 'Erledigt' };
 let ordersData = [];
 
@@ -1998,8 +2071,11 @@ function renderOrders(focusId) {
         <div class="work-title">${escHtml(it.title)}</div>
         <div class="work-meta">${escHtml(it.technique || '')}</div>
       </div>
-      <span class="order-kind order-kind-${escHtml(it.kind)}">${it.qty} × ${escHtml(ORDER_KINDS[it.kind] || it.kind)}</span>
+      <span class="order-kind order-kind-${escHtml(it.kind)}">${it.qty} × ${escHtml(it.label)}${it.kind === 'druck' ? (it.frame ? ', mit Rahmen' : ', ohne Rahmen') : ''}</span>
     </div>`).join('');
+    const a = o.address;
+    const address = a ? `<div class="order-addr"><strong>Lieferadresse</strong><br>${escHtml(o.name)}<br>${escHtml(a.street)}<br>${escHtml(a.zip)} ${escHtml(a.city)}</div>`
+                      : '<div class="order-addr order-addr-none">Keine Adresse angegeben</div>';
     const statusOpts = Object.entries(ORDER_STATUS)
       .map(([k, v]) => `<option value="${k}"${o.status === k ? ' selected' : ''}>${v}</option>`).join('');
     return `<div class="order-card is-${escHtml(o.status)}${o.id === focusId ? ' is-linked' : ''}" id="order-${escHtml(o.id)}">
@@ -2014,6 +2090,7 @@ function renderOrders(focusId) {
         </div>
       </div>
       <div class="order-items">${items}</div>
+      ${address}
       ${o.message ? `<div class="order-msg">${escHtml(o.message)}</div>` : ''}
     </div>`;
   }).join('');

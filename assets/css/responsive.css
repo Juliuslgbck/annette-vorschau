@@ -340,7 +340,7 @@
     height: 340px;
     min-height: 0;
     padding: 14px;
-    background: #f3ece0;
+    background: var(--bg);
   }
 
   .witem-image img,
@@ -350,7 +350,7 @@
     min-height: 0;
     max-height: 100%;
     background: none;
-    box-shadow: 0 6px 18px -8px rgba(0, 0, 0, 0.45);
+    box-shadow: none;
     object-fit: contain;
   }
 
@@ -359,6 +359,10 @@
   .witem-next { right: 8px; }
 
   .wdet { padding: 14px 16px 16px; }
+
+  /* Verkauft: kleine Zeile ueber dem Titel statt Marke im Bild */
+  .sold-badge { display: none; }
+  .wsold { display: block; margin-bottom: 6px; color: var(--brand); font-size: 11px; letter-spacing: 0.2em; text-transform: uppercase; }
   .wtitle { font-size: 25px; margin-bottom: 3px; }
   .wmeta { margin-bottom: 8px; color: var(--text-soft); font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; }
   .wdesc { padding-left: 0; border-left: 0; font-size: 15px; font-style: normal; line-height: 1.6; }
@@ -376,9 +380,6 @@
     letter-spacing: 0.14em;
   }
 
-  .aprint { gap: 8px; margin-top: 10px; }
-  .apbtn { flex: 1; height: 44px; padding: 0 8px; font-size: 11px; }
-  .apill { right: 12px; bottom: 12px; }
 
   /* ── Kurse ── */
   .kurs-wrap { padding: 0; }

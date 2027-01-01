@@ -1,0 +1,275 @@
+/*
+  Werk anfragen: Fenster in zwei Schritten (assets/js/anfrage.js) und der Menuepunkt "Anfrage (n)".
+  Gilt auf allen Seiten, weil das Fenster ueber die Fusszeile eingebunden wird.
+*/
+
+/* ── Menuepunkt "Anfrage (n)": erscheint, sobald etwas vorgemerkt ist ── */
+.nav-brand { margin-right: auto; }
+
+.nav-anfrage {
+  order: 3;
+  padding: 0 0 4px 1.5rem;
+  border: 0;
+  border-left: 1px solid var(--line);
+  background: none;
+  color: var(--brand);
+  cursor: pointer;
+  font-family: var(--font-body);
+  font-size: 0.92rem;
+  letter-spacing: 0.12em;
+  line-height: 1.2;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.nav-anfrage[hidden] { display: none; }
+.nav-anfrage:hover { color: var(--brand-dark); }
+.nav-links { order: 2; }
+
+/* Schmalere Bildschirme (Tablet): mit dem Menuepunkt muessen die Links etwas enger stehen, damit sie in einer Zeile bleiben */
+@media (min-width: 701px) and (max-width: 1100px) {
+  #site-nav:has(.nav-anfrage:not([hidden])) .nav-inner { gap: 1rem; padding: 0 1.5rem; }
+  #site-nav:has(.nav-anfrage:not([hidden])) .nav-links { gap: 0.6rem 1.1rem; }
+  #site-nav:has(.nav-anfrage:not([hidden])) .nav-links a,
+  #site-nav .nav-anfrage { font-size: 0.82rem; }
+  .nav-anfrage { padding-left: 1rem; }
+}
+
+/* ── Fenster ── */
+body.anfrage-open { overflow: hidden; }
+
+.abox {
+  display: flex;
+  flex-direction: column;
+  max-width: 560px;
+  max-height: min(90vh, 780px);
+  padding: 0;
+  overflow: hidden;
+  outline: none;
+}
+
+.ahead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.5rem 1.6rem 1rem;
+}
+
+.abox .ahead h3 { margin-bottom: 0; font-size: 1.75rem; line-height: 1.15; }
+
+.asub {
+  margin: 0.45rem 0 0;
+  color: var(--text-soft);
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
+
+.abody { flex: 1; min-height: 0; padding: 0.2rem 1.6rem 1.2rem; overflow-y: auto; }
+
+.afoot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem 1.6rem;
+  border-top: 1px solid var(--line);
+}
+
+.afoot > .abtn-p:only-child { margin-left: auto; }
+
+.aerrbar {
+  margin: 0;
+  padding: 0.7rem 1.6rem;
+  border-top: 1px solid var(--line-brand);
+  background: rgba(139, 34, 82, 0.07);
+  color: var(--brand);
+  font-size: 0.8rem;
+}
+
+/* Knoepfe und Links */
+.abtn-p {
+  min-height: 2.75rem;
+  padding: 0 1.8rem;
+  border: 1px solid var(--brand);
+  border-radius: 1px;
+  background: var(--brand);
+  color: #fff;
+  cursor: pointer;
+  font-family: var(--font-body);
+  font-size: 0.7rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  transition: background 0.2s;
+}
+
+.abtn-p:hover { background: var(--brand-dark); }
+.abtn-p:disabled { opacity: 0.6; cursor: default; }
+
+.alink {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--brand);
+  cursor: pointer;
+  font-family: var(--font-body);
+  font-size: 0.78rem;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.alink:hover { color: var(--brand-dark); }
+.acard .alink { display: block; margin-top: 1rem; }
+
+.axbtn {
+  flex: none;
+  width: 2.2rem;
+  height: 2.2rem;
+  margin: -0.4rem -0.5rem 0 0;
+  border: 0;
+  background: none;
+  color: var(--text-soft);
+  cursor: pointer;
+  font-size: 1.5rem;
+  line-height: 1;
+}
+
+.axbtn:hover { color: var(--brand); }
+.aline .axbtn { margin: 0; }
+
+/* Positionen */
+.acard {
+  margin-bottom: 0.8rem;
+  padding: 1rem 1.1rem 1.1rem;
+  border: 1px solid var(--line-brand);
+  background: var(--bg);
+}
+
+.acard-h { display: flex; align-items: flex-start; gap: 0.9rem; }
+.acard-t, .aline-b { flex: 1; min-width: 0; }
+.acard-h img, .aline img { flex: none; width: 56px; height: 56px; background: var(--bg-strong); object-fit: cover; }
+
+.arow-t { font-family: var(--font-display); font-size: 1.15rem; font-style: italic; line-height: 1.25; }
+.ameta { margin-top: 0.15rem; color: var(--text-soft); font-size: 0.74rem; }
+
+.aline { display: flex; align-items: center; gap: 0.9rem; padding: 0.7rem 0; border-bottom: 1px solid var(--line); }
+.aline .alink { flex: none; }
+
+.agroup { margin-top: 1rem; }
+.alabel { margin: 0 0 0.4rem; color: var(--text-soft); font-size: 0.62rem; letter-spacing: 0.15em; text-transform: uppercase; }
+.ahint { margin: 0.5rem 0 0; color: var(--text-soft); font-size: 0.74rem; }
+.arow2 { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0 2rem; }
+
+/* Auswahl-Chips: echte Radio-Knoepfe, unsichtbar, die Beschriftung ist die Flaeche */
+.chips { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.chips.g3 { display: grid; grid-template-columns: repeat(3, 1fr); }
+.chips.g4 { display: grid; grid-template-columns: repeat(4, 1fr); }
+
+.abox .chip {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 2.5rem;
+  margin: 0;
+  padding: 0 0.9rem;
+  border: 1px solid var(--line);
+  border-radius: 1px;
+  background: #fff;
+  color: var(--text);
+  cursor: pointer;
+  font-size: 0.82rem;
+  letter-spacing: 0;
+  text-transform: none;
+  white-space: nowrap;
+  transition: border-color 0.15s, color 0.15s;
+}
+
+.abox .chip:hover { border-color: var(--line-brand); }
+
+.abox .chip.is-on {
+  border-color: var(--brand);
+  box-shadow: inset 0 0 0 1px var(--brand);
+  color: var(--brand);
+}
+
+.abox .chip.is-off { background: transparent; color: var(--text-faint); cursor: default; text-decoration: line-through; }
+.abox .chip.is-off:hover { border-color: var(--line); }
+
+.abox .chip input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+}
+
+.abox .chip:has(input:focus-visible) { outline: 2px solid var(--brand); outline-offset: 2px; }
+
+/* Anzahl */
+.stepper { display: inline-flex; align-items: center; border: 1px solid var(--line); border-radius: 1px; background: #fff; }
+.stepper-b { width: 2.5rem; height: 2.4rem; border: 0; background: none; color: var(--text); cursor: pointer; font-size: 1.1rem; }
+.stepper-b:hover:not(:disabled) { color: var(--brand); }
+.stepper-b:disabled { color: var(--text-faint); cursor: default; }
+.stepper-n { min-width: 2.2rem; text-align: center; font-size: 0.9rem; }
+
+/* Schritt 2 */
+.asumh { display: flex; align-items: baseline; justify-content: space-between; margin-top: 0.4rem; }
+.asumh .alabel { margin: 0; }
+.asum { margin: 0.5rem 0 1.2rem; padding: 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); list-style: none; }
+.asum li { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; padding: 0.55rem 0; font-size: 0.8rem; }
+.asum li + li { border-top: 1px solid var(--line); }
+.asum li span:last-child { text-align: right; color: var(--text-soft); }
+.asum-t { font-family: var(--font-display); font-size: 1.05rem; font-style: italic; color: var(--text); }
+.asum li .asum-t { color: var(--text); text-align: left; }
+
+.afields { display: grid; grid-template-columns: 1fr 1fr; gap: 0 0.8rem; }
+.abox .afield label { margin: 0.8rem 0 0.3rem; }
+.abox .afield input { height: 2.5rem; padding: 0 0.7rem; }
+.abox .afield input.is-bad { border-color: var(--brand); }
+.aerr { margin: 0.3rem 0 0; color: var(--brand); font-size: 0.74rem; }
+.aaddr { display: grid; grid-template-columns: 6rem 1fr; gap: 0 0.8rem; }
+
+.fold { margin-top: 0.9rem; border-top: 1px solid var(--line); }
+.fold-h { display: flex; align-items: baseline; gap: 0.6rem; width: 100%; padding: 0.85rem 0; border: 0; background: none; color: var(--text); cursor: pointer; font-family: var(--font-display); font-size: 1.05rem; font-style: italic; text-align: left; }
+.fold-opt { color: var(--text-faint); font-family: var(--font-body); font-size: 0.68rem; font-style: normal; letter-spacing: 0.1em; text-transform: uppercase; }
+.fold-i { margin-left: auto; color: var(--brand); font-family: var(--font-body); font-size: 1.1rem; font-style: normal; }
+.fold-b { padding-bottom: 0.9rem; }
+.abox .fold-b textarea { min-height: 90px; }
+
+.adsgvo { margin: 0.6rem 0 0; color: var(--text-faint); font-size: 0.7rem; }
+.adsgvo a { color: inherit; }
+.aempty { padding: 1rem 0; color: var(--text-soft); font-size: 0.85rem; }
+
+/* ── Handy: Fenster von unten, volle Breite ── */
+@media (max-width: 700px) {
+  .nav-anfrage {
+    order: 0;
+    flex: none;
+    margin-left: auto;
+    padding: 0;
+    border-left: 0;
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.14em;
+  }
+
+  .nav-brand { margin-right: 0; }
+
+  #amodal { align-items: flex-end; padding: 0; }
+  .abox { max-width: none; max-height: 94vh; max-height: 94dvh; border-width: 1px 0 0; border-radius: 0; }
+  .ahead { padding: 1.2rem 1.1rem 0.8rem; }
+  .abody { padding: 0.2rem 1.1rem 1rem; }
+  .afoot { padding: 0.8rem 1.1rem calc(0.8rem + env(safe-area-inset-bottom)); }
+  .aerrbar { padding: 0.7rem 1.1rem; }
+  .abox .ahead h3 { font-size: 1.6rem; }
+  .afields { grid-template-columns: 1fr; }
+  .acard { padding: 0.9rem 0.9rem 1rem; }
+  .abox .chip { height: 2.75rem; }
+  .chips.g4 { grid-template-columns: repeat(2, 1fr); }
+  .abox .afield input { height: 2.75rem; font-size: 16px; }
+  .abox textarea { font-size: 16px; }
+  .stepper-b { height: 2.65rem; }
+  .abtn-p { min-height: 3rem; }
+}

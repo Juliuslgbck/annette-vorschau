@@ -27,7 +27,9 @@
 
 .nav-brand {
   flex: 0 0 auto;
+  color: inherit;
   line-height: 1;
+  text-decoration: none;
 }
 
 .nav-brand-name {

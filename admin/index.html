@@ -9,8 +9,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Admin · Annette Gerke-Bischoff</title>
-<link rel="stylesheet" href="assets/css/fonts.css?v=1798308832">
-<link rel="stylesheet" href="admin/admin.css?v=1798157329">
+<link rel="stylesheet" href="assets/css/fonts.css?v=1798729010">
+<link rel="stylesheet" href="admin/admin.css?v=1798729121">
 </head>
 <body>
 
@@ -32,7 +32,7 @@
 <div id="screen-app" class="screen" style="display:none">
   <header class="topbar">
     <div class="topbar-title">Annette Gerke-Bischoff &nbsp;<span class="topbar-sep">·</span>&nbsp; Admin</div>
-    <div style="display:flex;gap:0.75rem;align-items:center">
+    <div class="topbar-nav">
       <button class="section-btn"        id="sbtn-startseite"    onclick="showSection('startseite',this)">Startseite</button>
       <button class="section-btn active" id="sbtn-galerie"       onclick="showSection('galerie',this)">Galerie</button>
       <button class="section-btn"        id="sbtn-kurse"         onclick="showSection('kurse',this)">Kursangebote</button>
@@ -41,7 +41,7 @@
       <button class="section-btn"        id="sbtn-impressum"     onclick="showSection('impressum',this)">Impressum</button>
       <button class="section-btn"        id="sbtn-einstellungen" onclick="showSection('einstellungen',this)">Einstellungen</button>
       <a class="section-btn" href="index.html" target="_blank" rel="noopener" title="Die Website in einem neuen Tab ansehen">Seite ansehen ↗</a>
-      <button class="section-btn" onclick="downloadBackup()" title="Lädt data/, uploads/ und media/ als ZIP herunter">Backup herunterladen</button>
+      <button class="section-btn" onclick="downloadBackup()" title="Lädt data/, uploads/ und media/ als ZIP herunter">Backup</button>
       <button class="logout-btn" onclick="doLogout()">Abmelden</button>
     </div>
   </header>
@@ -190,13 +190,20 @@
       </div>
     </div>
 
-    <!-- ══════════ SEKTION: DRUCK-ANFRAGEN ══════════ -->
+    <!-- ══════════ SEKTION: ANFRAGEN ══════════ -->
     <div id="section-anfragen" style="display:none">
       <div class="view-head" style="margin-bottom:1.5rem">
-        <h2>Anfragen: Drucke &amp; Postkarten</h2>
+        <h2>Anfragen</h2>
         <button class="btn-secondary" onclick="loadOrders()">Aktualisieren</button>
       </div>
-      <p class="section-hint">Besucher können bei den Werken Drucke und Postkarten vormerken und in einer Liste anfragen. Jede Anfrage kommt hier an und als E-Mail mit Link hierher. Der Status ist nur für dich zur Übersicht: Neu, In Bearbeitung, Erledigt.</p>
+      <p class="section-hint">Besucher fragen bei den Werken per „Werk anfragen“ ein Original, eine Postkarte oder einen Druck (mit oder ohne Rahmen) an, auf Wunsch mit Lieferadresse. Jede Anfrage kommt hier an und als E-Mail mit Link hierher. Der Status ist nur für dich zur Übersicht: Neu, In Bearbeitung, Erledigt.</p>
+      <details class="opt-card" id="anfrage-standard-card">
+        <summary>Was kann man anfragen? <span>Standard für alle Werke</span></summary>
+        <p class="section-hint">Diese Auswahl gilt für jedes Werk, bei dem du nichts anderes einstellst (Werk bearbeiten → „Was kann man anfragen?“). Was hier nicht angekreuzt ist, sehen Besucher nicht.</p>
+        <div id="anfrage-standard-fields" class="opt-fields"></div>
+        <div id="anfrage-standard-error" class="error-msg" style="display:none"></div>
+        <button class="btn-primary" onclick="saveAnfrageStandard()">Speichern</button>
+      </details>
       <div id="orders-list" class="orders-list"></div>
       <div id="orders-error" class="error-msg" style="display:none;margin-top:1rem"></div>
     </div>
@@ -275,6 +282,12 @@
       <div id="upload-status" class="upload-status" style="display:none"></div>
     </div>
     <div class="form-row"><label class="checkbox-label"><input type="checkbox" id="w-sold"> Werk ist verkauft</label></div>
+    <div class="form-row">
+      <label>Was kann man anfragen?</label>
+      <label class="checkbox-label"><input type="radio" name="w-anfrage-mode" id="w-anfrage-standard" value="standard" checked onchange="toggleWorkAnfrage()"> Wie im Standard (Reiter „Anfragen“)</label>
+      <label class="checkbox-label"><input type="radio" name="w-anfrage-mode" id="w-anfrage-eigen" value="eigen" onchange="toggleWorkAnfrage()"> Nur bestimmte Optionen bei diesem Werk</label>
+      <div id="w-anfrage-fields" class="opt-fields" style="display:none"></div>
+    </div>
     <div id="modal-error" class="error-msg" style="display:none"></div>
     <div class="modal-btns">
       <button class="btn-secondary" onclick="closeModal('modal-work')">Abbrechen</button>
@@ -415,7 +428,8 @@
 </div>
 
 <div id="toast" class="toast" style="display:none"></div>
-<script src="assets/js/angebot.js?v=1798308830"></script>
-<script src="admin/admin.js?v=1798157134"></script>
+<script src="assets/js/arten.js?v=1798729085"></script>
+<script src="assets/js/angebot.js?v=1798729085"></script>
+<script src="admin/admin.js?v=1798728837"></script>
 </body>
 </html>

@@ -1,8 +1,8 @@
 (() => {
   let styles = [];
   let works = [];
+  let anfrageStandard = null; // gallery.json "anfrage": was bei Werken ohne eigene Auswahl angeboten wird
   let currentStyleId = null;
-  let currentWork = null;
   let lightboxImages = [];
   let lightboxIndex = 0;
   let lightboxTitle = "";
@@ -29,6 +29,7 @@
       thumbnail: style.thumbnail,
       thumbnailPosition: style.thumbnailPosition || null,
     }));
+    anfrageStandard = data.anfrage || null;
     works = (data.works || []).map((work) => ({
       id: work.id,
       styleId: work.styleId,
@@ -38,7 +39,9 @@
       description: work.description,
       images: Array.isArray(work.images) ? work.images : work.image ? [work.image] : [],
       sold: !!work.sold,
+      anfrage: work.anfrage || null,
     }));
+    window.Anfrage?.sync(works, anfrageStandard);
   }
 
   function textNode(tag, className, text) {
@@ -200,6 +203,7 @@
 
       const details = document.createElement("div");
       details.className = "wdet";
+      if (work.sold) details.append(textNode("p", "wsold", "Original verkauft"));
       details.append(
         textNode("h3", "wtitle", work.title),
         textNode("p", "wmeta", work.technique),
@@ -209,40 +213,21 @@
         details.append(textNode("p", "wprice", work.price));
       }
 
-      const button = document.createElement("button");
-      button.type = "button";
-      button.className = "abtn";
-      if (work.sold) {
-        button.textContent = "Nicht verfügbar";
-        button.disabled = true;
-      } else {
+      // Ein Knopf fuer alles: Original, Postkarte oder Druck waehlt man im Fenster (anfrage.js).
+      // Was angeboten wird, bestimmt Annette im Admin (arten.js); wird nichts angeboten, gibt es keinen Knopf.
+      const offered = window.AnfrageArten ? window.AnfrageArten.optionen(work, anfrageStandard) : { arten: ["original"] };
+      if (offered.arten.length) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "abtn";
         button.textContent = "Werk anfragen";
-        button.addEventListener("click", () => openModal(work));
+        button.addEventListener("click", () => window.Anfrage?.open(work, anfrageStandard));
+        details.append(button);
       }
-      details.append(button);
-      // Drucke und Postkarten gibt es auch von verkauften Werken
-      if (window.Anfrage) details.append(window.Anfrage.actions(work));
 
       item.append(imageWrap, details);
       wrap.append(item);
     });
-  }
-
-  function openModal(work) {
-    const modal = document.getElementById("modal");
-    if (!modal) return;
-    currentWork = work;
-    document.getElementById("m-t").textContent = work.title;
-    document.getElementById("m-m").textContent = work.technique || "";
-    ["m-name", "m-email", "m-msg"].forEach((id) => {
-      const field = document.getElementById(id);
-      if (field) field.value = "";
-    });
-    modal.classList.add("open");
-  }
-
-  function closeModal() {
-    document.getElementById("modal")?.classList.remove("open");
   }
 
   function openLightbox(images, index, title = "") {
@@ -291,39 +276,11 @@
     document.body.style.overflow = "";
   }
 
-  function sendAnfrage() {
-    if (!currentWork) return;
-
-    const name = document.getElementById("m-name").value.trim();
-    const email = document.getElementById("m-email").value.trim();
-    const message = document.getElementById("m-msg").value.trim();
-
-    if (!name || !email) {
-      alert("Bitte Name und E-Mail angeben.");
-      return;
-    }
-
-    const subject = encodeURIComponent(`Anfrage: ${currentWork.title}`);
-    const body = encodeURIComponent(
-      `Guten Tag,\n\nIch interessiere mich für das Werk ${currentWork.title} (${currentWork.technique}).\n\n${message || ""}\n\nMit freundlichen Grüßen,\n${name}\n${email}`
-    );
-
-    window.location.href = `mailto:annettegerke3@aol.com?subject=${subject}&body=${body}`;
-    closeModal();
-  }
-
   async function initGallery() {
     if (!document.getElementById("page-galerie")) return;
 
     const backButton = document.querySelector("[data-gallery-back]");
     backButton?.addEventListener("click", backToOverview);
-
-    const modal = document.getElementById("modal");
-    modal?.addEventListener("click", (event) => {
-      if (event.target === modal) closeModal();
-    });
-    document.querySelector("[data-gallery-modal-close]")?.addEventListener("click", closeModal);
-    document.querySelector("[data-gallery-modal-send]")?.addEventListener("click", sendAnfrage);
 
     const lightbox = document.getElementById("glightbox");
     lightbox?.addEventListener("click", (event) => {

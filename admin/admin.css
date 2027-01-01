@@ -111,11 +111,23 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .6rem 1.5rem;
   padding: .8rem 2rem;
   background: var(--white);
   border-bottom: 1px solid var(--line);
   box-shadow: 0 1px 6px rgba(0,0,0,.06);
 }
+
+/* Reiter und Knoepfe: ein Knopf bleibt immer einzeilig, die Gruppe bricht bei Platzmangel um */
+.topbar-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: .5rem .6rem;
+}
+.topbar-nav > * { white-space: nowrap; }
 
 .topbar-title {
   font-family: 'Cormorant Garamond', serif;
@@ -586,9 +598,15 @@ body {
 @media (max-width: 600px) {
   .topbar { padding: .7rem 1rem; }
   .topbar-title { font-size: .9rem; }
+  /* Handy: eine Zeile zum Wischen statt vier Zeilen Knoepfe */
+  .topbar-nav { flex-wrap: nowrap; justify-content: flex-start; width: 100%; padding-bottom: .25rem; overflow-x: auto; }
   .app-main { padding: 1rem; }
   .modal-box { padding: 1.4rem; }
   .work-row { flex-wrap: wrap; }
+  /* Anfragen: lange Art/Rahmen-Angabe rutscht unter den Titel statt ihn zu ueberdecken */
+  .order-item { flex-wrap: wrap; }
+  .order-item-info { flex-basis: calc(100% - 56px - .8rem); }
+  .order-kind { margin-left: calc(56px + .8rem); }
 }
 
 /* ── Section-Switcher Topbar ─────────────────────────────────────────── */
@@ -1239,6 +1257,7 @@ a.section-btn { display: inline-flex; align-items: center; text-decoration: none
   background: var(--sand-d);
   font: 500 .78rem/1.5 'Jost', sans-serif;
 }
+.order-kind-original  { background: #e6efe3; color: #3d6b3d; }
 .order-kind-postkarte { background: #e4ecf7; color: #2c5a94; }
 .order-kind-druck     { background: #f3e4ec; color: #8b2252; }
 
@@ -1251,3 +1270,17 @@ a.section-btn { display: inline-flex; align-items: center; text-decoration: none
   white-space: pre-wrap;
 }
 .order-head a { color: var(--gold); }
+.order-addr { margin-top: .7rem; font-size: .85rem; line-height: 1.5; color: var(--ink-m); }
+.order-addr strong { font-size: .72rem; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-f); font-weight: 500; }
+.order-addr-none { color: var(--ink-f); font-style: italic; }
+
+/* Anfrage-Optionen (Standard im Reiter Anfragen, pro Werk im Werk-Fenster) */
+.opt-card { margin-bottom: 1.5rem; padding: 0 1rem; border: 1px solid var(--line, rgba(26,23,20,.13)); border-radius: 2px; background: #fff; }
+.opt-card[open] { padding-bottom: 1rem; }
+.opt-card summary { padding: .85rem 0; cursor: pointer; font-weight: 500; }
+.opt-card summary span { margin-left: .6rem; color: var(--ink-f, #8a837b); font-size: .78rem; font-weight: 400; }
+.opt-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: .8rem 1.5rem; margin: .6rem 0 1rem; }
+.opt-title { margin-bottom: .3rem; color: var(--ink-f, #8a837b); font-size: .7rem; letter-spacing: .12em; text-transform: uppercase; }
+.opt-fields input { accent-color: var(--gold, #8b7355); }
+.opt-fields .checkbox-label { display: flex; align-items: center; gap: .45rem; margin: .25rem 0; }
+.form-row > .opt-fields { margin-bottom: 0; }
