@@ -165,7 +165,7 @@
     const arten = [...(o.soldOriginal ? [["original", "Original", true]] : []), ...A.ARTEN.filter(([k]) => o.arten.includes(k))];
     box.append(labeled("Art", chips(`art${i}`, arten, item.art, (art) => commit(patch(list, i, { art })), Math.min(3, arten.length))));
     if (o.soldOriginal) box.append(el("p", "ahint", "Das Original ist verkauft."));
-    if (item.art === "original") box.append(el("p", "ahint", "Ein Unikat. Annette nennt Ihnen den Preis."));
+    if (item.art === "original") box.append(el("p", "ahint", "Ein Unikat."));
 
     if (item.art === "druck") {
       const formate = A.FORMATE.filter(([k]) => o.formate.includes(k));
@@ -177,7 +177,9 @@
     }
     if (item.art !== "original") row.append(labeled("Anzahl", stepper(i, item.qty)));
     if (row.children.length) box.append(row);
-    box.append(button("alink", "Noch eine Variante dieses Werks", () => { openIdx = i + 1; commit(copy(list, i)); }));
+    // Eine weitere Variante gibt es nur, wenn das Werk mehr als eine Moeglichkeit hat (nicht bei "nur Original")
+    const moeglich = o.arten.reduce((n, a) => n + (a === "druck" ? o.formate.length * (o.rahmen ? 2 : 1) : 1), 0);
+    if (moeglich > 1) box.append(button("alink", "Noch eine Variante dieses Werks", () => { openIdx = i + 1; commit(copy(list, i)); }));
     return box;
   }
 
@@ -408,7 +410,7 @@
         const response = await fetch(url);
         if (!response.ok) continue;
         const data = await response.json();
-        resync(data.works || [], data.anfrage || null);
+        resync(A.werke(data), data.anfrage || null);
         return;
       } catch (e) { /* naechste Quelle */ }
     }

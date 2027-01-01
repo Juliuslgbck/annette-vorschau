@@ -30,7 +30,7 @@
       thumbnailPosition: style.thumbnailPosition || null,
     }));
     anfrageStandard = data.anfrage || null;
-    works = (data.works || []).map((work) => ({
+    works = (window.AnfrageArten ? window.AnfrageArten.werke(data) : data.works || []).map((work) => ({
       id: work.id,
       styleId: work.styleId,
       title: work.title,
@@ -115,10 +115,19 @@
     window.Site?.scrollToTop();
   }
 
-  function highlightWork(workId) {
+  // Zum verlinkten Werk springen (Startseite, Highlights). Die Bilder davor laden sonst erst spaeter
+  // (loading="lazy") und schieben das Ziel beim Nachladen aus dem Bild: erst laden, dann scrollen.
+  async function highlightWork(workId) {
     const target = document.getElementById("work-" + workId);
     if (!target) return;
-    target.scrollIntoView({ behavior: "smooth", block: "center" });
+    const items = [...document.querySelectorAll("#wlist .witem")];
+    const images = items.slice(0, items.indexOf(target) + 1).flatMap((item) => [...item.querySelectorAll("img")]);
+    images.forEach((img) => { img.loading = "eager"; });
+    await Promise.race([
+      Promise.all(images.map((img) => img.decode().catch(() => {}))),
+      new Promise((resolve) => setTimeout(resolve, 4000)), // langsame Leitung: trotzdem springen
+    ]);
+    target.scrollIntoView({ block: "start" });
     target.classList.add("witem-highlighted");
     setTimeout(() => target.classList.remove("witem-highlighted"), 2500);
   }
@@ -307,7 +316,7 @@
       if (styleExists) {
         openStyle(requestedStyleId);
         if (requestedWorkId) {
-          requestAnimationFrame(() => highlightWork(requestedWorkId));
+          highlightWork(requestedWorkId);
         }
       } else {
         renderOverview();

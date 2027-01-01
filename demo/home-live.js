@@ -91,7 +91,7 @@
       ? `<button type="button" class="news-nav news-prev" aria-label="Voriges Bild">‹</button><button type="button" class="news-nav news-next" aria-label="Nächstes Bild">›</button><div class="news-dots" aria-hidden="true">${imgs.map(() => '<span class="news-dot"></span>').join('')}</div>`
       : ''}</div>`;
     return `<article class="news-card">${media}<div class="news-body">
-      <h3 class="news-title">${esc(n.title)}</h3>${n.text ? `<p class="news-text">${esc(n.text).replace(/\n/g, '<br>')}</p>` : ''}${period ? `<p class="news-period">${esc(period)}</p>` : ''}
+      <h3 class="news-title">${esc(n.title)}</h3>${n.text ? `<p class="news-text">${esc(n.text).replace(/\n/g, '<br>')}</p>` : ''}${/^https?:\/\//i.test(n.url || '') ? `<a class="news-link" href="${esc(n.url)}" target="_blank" rel="noopener noreferrer">${esc(n.linkLabel || 'Mehr erfahren')} →</a>` : ''}${period ? `<p class="news-period">${esc(period)}</p>` : ''}
     </div></article>`;
   }).join('')}</div>`;
       const anchor = document.querySelector('.highlights');

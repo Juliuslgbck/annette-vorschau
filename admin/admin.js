@@ -277,7 +277,7 @@ function openEditWork(workId) {
   document.getElementById('w-price').value     = work.price || '';
   document.getElementById('w-desc').value      = work.description || '';
   document.getElementById('w-sold').checked    = !!work.sold;
-  setWorkAnfrage(work.anfrage);
+  setOwnAnfrage('w', work.anfrage, styleAnfrage(work.styleId) || galleryData.anfrage);
 
   renderWorkImagesGrid();
   document.getElementById('modal-work').style.display = 'flex';
@@ -311,8 +311,9 @@ function resetWorkForm() {
   document.getElementById('w-desc').value      = '';
   document.getElementById('w-ai-context').value = '';
   document.getElementById('w-sold').checked    = false;
-  setWorkAnfrage(null);
+  setOwnAnfrage('w', null, styleAnfrage(currentStyleId) || galleryData.anfrage);
   document.getElementById('w-ai-status').textContent = '';
+  document.getElementById('w-ai-mic').hidden = !SpeechRec;
   document.getElementById('w-ai-status').classList.remove('is-error');
 
   // Upload zurücksetzen
@@ -396,23 +397,56 @@ function initWorkImageDropzone() {
   });
 }
 
+// Diktieren: Spracherkennung des Browsers (Chrome, Edge, Safari); wo es sie nicht gibt, bleibt der Knopf versteckt
+const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+let dictation = null;
+
+function toggleDictation() {
+  const btn = document.getElementById('w-ai-mic'), box = document.getElementById('w-ai-context'), status = document.getElementById('w-ai-status');
+  if (dictation) { dictation.stop(); return; }
+  status.classList.remove('is-error');
+  const rec = dictation = new SpeechRec();
+  rec.lang = 'de-DE';
+  rec.continuous = true;
+  rec.interimResults = true;
+  const before = box.value.trim() ? box.value.trim() + ' ' : '';
+  rec.onresult = e => { box.value = before + [...e.results].map(r => r[0].transcript).join(' ').trim(); };
+  rec.onerror = e => {
+    status.classList.add('is-error');
+    status.textContent = e.error === 'not-allowed' || e.error === 'service-not-allowed'
+      ? 'Das Mikrofon ist nicht freigegeben. Bitte im Browser erlauben (Schloss-Symbol neben der Adresse).'
+      : e.error === 'no-speech' ? 'Es wurde nichts gehört. Bitte noch einmal versuchen.' : 'Diktieren hat nicht geklappt (' + e.error + ').';
+  };
+  rec.onend = () => {
+    dictation = null;
+    btn.classList.remove('is-rec');
+    btn.textContent = '🎤 Diktieren';
+  };
+  rec.start();
+  btn.classList.add('is-rec');
+  btn.textContent = '■ Aufnahme beenden';
+  status.textContent = 'Ich höre zu … einfach erzählen.';
+}
+
 async function generateDescription() {
   const btn    = document.getElementById('w-ai-suggest');
   const status = document.getElementById('w-ai-status');
   status.classList.remove('is-error');
+  dictation?.stop();
 
   if (!workImages.length) {
     status.textContent = 'Bitte zuerst ein Bild hochladen.';
     status.classList.add('is-error');
     return;
   }
+  if (document.getElementById('w-desc').value.trim() && !confirm('Die vorhandene Beschreibung wird durch den Vorschlag ersetzt. Fortfahren?')) return;
 
   const title     = document.getElementById('w-title').value.trim();
   const technique = document.getElementById('w-technique').value.trim();
   const context   = document.getElementById('w-ai-context').value.trim();
 
   btn.disabled = true;
-  status.textContent = 'Beschreibung wird erstellt …';
+  status.textContent = 'Text wird geschrieben … das dauert einen Moment.';
 
   try {
     const res = await fetch(API.describe, {
@@ -426,7 +460,7 @@ async function generateDescription() {
     if (!res.ok || !data.ok) throw new Error(data.error || 'Unbekannter Fehler.');
 
     document.getElementById('w-desc').value = data.description;
-    status.textContent = 'Vorschlag eingefügt – bitte prüfen und bei Bedarf anpassen.';
+    status.textContent = 'Vorschlag eingefügt. Bitte lesen und bei Bedarf anpassen. Mit einem neuen Klick schreibt die KI einen anderen Text.';
   } catch (e) {
     status.textContent = e.message;
     status.classList.add('is-error');
@@ -444,7 +478,7 @@ async function saveWork() {
   const price     = document.getElementById('w-price').value.trim();
   const desc      = document.getElementById('w-desc').value.trim();
   const sold      = document.getElementById('w-sold').checked;
-  const anfrage   = readWorkAnfrage();
+  const anfrage   = readOwnAnfrage('w');
 
   if (!title) { showError('modal-error', 'Bitte einen Titel eingeben.'); return; }
 
@@ -529,6 +563,7 @@ function openEditStyle(styleId) {
   document.getElementById('modal-style-title').textContent = 'Stil bearbeiten';
   document.getElementById('s-name').value = style.name;
   document.getElementById('s-desc').value = style.description || '';
+  setOwnAnfrage('s', style.anfrage, galleryData.anfrage);
 
   const wrap  = document.getElementById('style-current-wrap');
   const thumb = document.getElementById('style-current-thumb');
@@ -547,6 +582,7 @@ function openEditStyle(styleId) {
 function resetStyleForm() {
   document.getElementById('s-name').value = '';
   document.getElementById('s-desc').value = '';
+  setOwnAnfrage('s', null, galleryData.anfrage);
   document.getElementById('s-file').value = '';
   document.getElementById('style-preview-wrap').style.display = 'none';
   document.getElementById('style-upload-placeholder').style.display = 'flex';
@@ -656,8 +692,10 @@ async function saveStyle() {
 
   const name = document.getElementById('s-name').value.trim();
   const desc = document.getElementById('s-desc').value.trim();
+  const anfrage = readOwnAnfrage('s');
 
   if (!name) { showError('modal-style-error', 'Bitte einen Namen eingeben.'); return; }
+  if (anfrage && anfrageProblem(anfrage)) { showError('modal-style-error', anfrageProblem(anfrage)); return; }
 
   const existingStyle = editingStyleId ? galleryData.styles.find(s => s.id === editingStyleId) : null;
   const thumbnail = pendingStyleImageUrl || existingStyle?.thumbnail || null;
@@ -669,10 +707,13 @@ async function saveStyle() {
     const idx = galleryData.styles.findIndex(s => s.id === editingStyleId);
     if (idx !== -1) {
       galleryData.styles[idx] = { ...galleryData.styles[idx], name, description: desc, thumbnail, thumbnailPosition };
+      if (anfrage) galleryData.styles[idx].anfrage = anfrage; else delete galleryData.styles[idx].anfrage;
     }
   } else {
     const newId = name.toLowerCase().replace(/[^a-z0-9]/g, '').substring(0, 20) + '_' + Date.now();
-    galleryData.styles.push({ id: newId, name, description: desc, thumbnail, thumbnailPosition });
+    const style = { id: newId, name, description: desc, thumbnail, thumbnailPosition };
+    if (anfrage) style.anfrage = anfrage;
+    galleryData.styles.push(style);
   }
 
   try {
@@ -726,6 +767,7 @@ function showView(name) {
 }
 
 function closeModal(id) {
+  if (id === 'modal-work') dictation?.stop();
   document.getElementById(id).style.display = 'none';
 }
 
@@ -974,7 +1016,10 @@ function ensureKalender(k) {
   delete k.zeiten;
 }
 
-function updateKal(list, i, key, val) { coursesData.kurse.kalender[list][i][key] = val; }
+function updateKal(list, i, key, val) {
+  coursesData.kurse.kalender[list][i][key] = val;
+  if (tapMonth) renderKalTap(); // der antippbare Kalender im Pop-up zeigt immer den aktuellen Stand
+}
 
 function renderKursBoxen() {
   document.getElementById('kurs-boxen').innerHTML = coursesData.kurse.kalender.kurse.map((k, i) => `
@@ -1000,6 +1045,9 @@ let kalSnapshot = null;
 
 function openKalenderModal() {
   kalSnapshot = JSON.stringify(coursesData.kurse.kalender); // für „Abbrechen“
+  const now = new Date();
+  tapMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+  tapDay = '';
   hideError('modal-kal-error');
   renderKalenderModal();
   document.getElementById('modal-kal').style.display = 'flex';
@@ -1070,6 +1118,112 @@ function renderKalenderModal() {
       </div>
       <button class="remove-btn" onclick="removeKal('specials',${i})">×</button>
     </div>`).join('') : '<p class="section-hint" style="margin:0 0 .6rem">Keine besonderen Termine eingetragen.</p>';
+  renderKalTap();
+}
+
+/* ── Kalender antippen: Tag wählen, Ausfall oder besonderen Termin eintragen ── */
+let tapMonth = null; // erster Tag des gezeigten Monats
+let tapDay   = '';   // angetippter Tag (YYYY-MM-DD)
+const TAP_MONATE = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
+
+function renderKalTap() {
+  const K = window.Kalender, kal = coursesData.kurse.kalender;
+  const y = tapMonth.getFullYear(), m = tapMonth.getMonth();
+  const today = K.isoOf(new Date());
+  let cells = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'].map(d => `<div class="tap-head">${d}</div>`).join('')
+    + '<div></div>'.repeat((new Date(y, m, 1).getDay() + 6) % 7);
+  for (let d = 1, last = new Date(y, m + 1, 0).getDate(); d <= last; d++) {
+    const info = K.dayInfo(new Date(y, m, d), kal);
+    const cls = ['tap-day'];
+    if (info.specials.length) cls.push('tap-c-' + (info.specials[0].color || 'special'));
+    else if (info.courses.length === 2) cls.push('tap-c-both');
+    else if (info.courses.length === 1) cls.push('tap-c-' + info.courses[0]);
+    else if (info.cancelled.length) cls.push(info.cancelled.some(c => c.reason === 'Entfällt') ? 'tap-off' : 'tap-holiday');
+    if (info.key === today) cls.push('tap-today');
+    if (info.key === tapDay) cls.push('tap-sel');
+    cells += `<button type="button" class="${cls.join(' ')}" onclick="tapSelect('${info.key}')">${d}</button>`;
+  }
+  document.getElementById('kal-tap').innerHTML = `
+    <div class="tap-nav">
+      <button type="button" onclick="tapNav(-1)" aria-label="Voriger Monat">‹</button>
+      <strong>${TAP_MONATE[m]} ${y}</strong>
+      <button type="button" onclick="tapNav(1)" aria-label="Nächster Monat">›</button>
+    </div>
+    <div class="tap-grid">${cells}</div>
+    <div class="tap-legend">${kal.kurse.map(k => `<span><i class="kal-dot kal-dot--${k.id}"></i>${escHtml(k.label)}</span>`).join('')}
+      <span><i class="kal-dot kal-dot--special"></i>Besonderer Termin</span><span><i class="kal-dot kal-dot--off"></i>Kurs fällt aus</span><span><i class="kal-dot kal-dot--holiday"></i>Feiertag</span></div>
+    <div class="tap-panel">${tapPanel()}</div>`;
+}
+
+function tapPanel() {
+  if (!tapDay) return '<p class="section-hint" style="margin:0">Noch kein Tag gewählt.</p>';
+  const K = window.Kalender, kal = coursesData.kurse.kalender;
+  const [y, m, d] = tapDay.split('-').map(Number);
+  const date = new Date(y, m - 1, d);
+  const info = K.dayInfo(date, kal);
+  const row = (text, button) => `<div class="tap-row"><span>${text}</span>${button}</div>`;
+  const courses = kal.kurse.map(k => {
+    const dot = `<i class="kal-dot kal-dot--${k.id}"></i>`;
+    const off = info.cancelled.find(c => c.id === k.id);
+    if (info.courses.includes(k.id)) return row(`${dot}${escHtml(k.label)} findet statt`, `<button class="btn-secondary" onclick="tapCancel('${k.id}')">Fällt aus</button>`);
+    if (!off) return '';
+    return off.reason === 'Entfällt'
+      ? row(`${dot}${escHtml(k.label)} <strong>fällt aus</strong>`, `<button class="btn-secondary" onclick="tapReopen('${k.id}')">Findet doch statt</button>`)
+      : row(`${dot}${escHtml(k.label)} entfällt (${escHtml(off.reason)})`, '');
+  }).join('');
+  const specials = kal.specials.map((s, i) => s.date === tapDay
+    ? row(`<i class="kal-dot kal-dot--special"></i><strong>${escHtml(s.title)}</strong>${s.time ? ' · ' + escHtml(s.time) : ''}`, `<button class="btn-danger" onclick="tapRemoveSpecial(${i})">Löschen</button>`)
+    : '').join('');
+  return `<h5>${escHtml(date.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }))}</h5>
+    ${courses || '<p class="section-hint" style="margin:0 0 .4rem">An diesem Tag ist kein Kurs.</p>'}${specials}
+    <div class="tap-form">
+      <strong>Besonderen Termin an diesem Tag eintragen</strong>
+      <input type="text" id="tap-title" placeholder="Titel, z. B. Weihnachtsmalen">
+      <input type="text" id="tap-time" placeholder="Uhrzeit oder Hinweis, z. B. 14:00 – 17:00 Uhr (optional)">
+      <select id="tap-color">
+        <option value="special">Eigene Farbe (Bernstein)</option>
+        <option value="kinder">Wie Kinderkurs</option>
+        <option value="erwachsene">Wie Erwachsenenkurs</option>
+      </select>
+      <button class="btn-primary" onclick="tapAddSpecial()">Termin eintragen</button>
+      <div id="tap-error" class="error-msg" style="display:none"></div>
+    </div>`;
+}
+
+function tapNav(delta) {
+  tapMonth = new Date(tapMonth.getFullYear(), tapMonth.getMonth() + delta, 1);
+  renderKalTap();
+}
+
+function tapSelect(key) {
+  tapDay = key;
+  renderKalTap();
+}
+
+function tapCancel(courseId) {
+  coursesData.kurse.kalender.ausfaelle.push({ from: tapDay, to: '', kurse: courseId });
+  renderKalenderModal();
+}
+
+function tapReopen(courseId) {
+  const kal = coursesData.kurse.kalender;
+  kal.ausfaelle = window.Kalender.reopenDay(kal.ausfaelle, tapDay, courseId, kal.kurse.map(k => k.id));
+  renderKalenderModal();
+}
+
+function tapAddSpecial() {
+  const title = document.getElementById('tap-title').value.trim();
+  if (!title) { showError('tap-error', 'Bitte einen Titel eingeben.'); return; }
+  coursesData.kurse.kalender.specials.push({
+    id: 's' + Date.now(), date: tapDay, title,
+    time: document.getElementById('tap-time').value.trim(), color: document.getElementById('tap-color').value,
+  });
+  renderKalenderModal();
+}
+
+function tapRemoveSpecial(i) {
+  coursesData.kurse.kalender.specials.splice(i, 1);
+  renderKalenderModal();
 }
 
 function addAusfall() {
@@ -1661,22 +1815,48 @@ function renderNews() {
     list.innerHTML = '<p style="color:var(--ink-f);padding:.5rem 0">Noch keine Einträge – auf der Startseite wird „Aktuelles“ deshalb nicht angezeigt.</p>';
     return;
   }
-  // Abgelaufene Eintraege nach unten (stabile Sortierung: sonst bleibt die Reihenfolge wie gespeichert)
-  const sorted = [...homeData.news].sort((a, b) => (newsStatus(a)[1] === 'is-expired') - (newsStatus(b)[1] === 'is-expired'));
-  list.innerHTML = sorted.map(n => {
+  // Abgelaufene Eintraege stehen unten (stabile Sortierung: sonst bleibt die Reihenfolge wie gespeichert)
+  const sorted = newsSorted();
+  list.innerHTML = sorted.map((n, i) => {
     const [label, cls] = newsStatus(n);
+    const canMove = d => sorted[i + d] && (newsStatus(sorted[i + d])[1] === 'is-expired') === (cls === 'is-expired'); // nicht ueber abgelaufene hinweg
     return `<div class="work-row${cls === 'is-expired' ? ' is-dimmed' : ''}">
     <img src="${escHtml(newsFirstImage(n))}" alt="" loading="lazy">
     <div class="work-info">
       <div class="work-title">${escHtml(n.title)} <span class="badge ${cls}">${label}</span></div>
-      <div class="work-meta">${escHtml(newsPeriodText(n))}${newsImagesOf(n).length > 1 ? ` · ${newsImagesOf(n).length} Bilder` : ''}</div>
+      <div class="work-meta">${escHtml(newsPeriodText(n))}${newsImagesOf(n).length > 1 ? ` · ${newsImagesOf(n).length} Bilder` : ''}${n.url ? ' · mit Link' : ''}</div>
     </div>
     <div class="work-actions">
+      <button class="btn-secondary" onclick="moveNews('${escHtml(n.id)}', -1)" ${canMove(-1) ? '' : 'disabled'} title="Weiter nach oben (wird auf der Startseite früher gezeigt)">↑</button>
+      <button class="btn-secondary" onclick="moveNews('${escHtml(n.id)}', 1)" ${canMove(1) ? '' : 'disabled'} title="Weiter nach unten">↓</button>
       <button class="btn-secondary" onclick="openNewsModal('${escHtml(n.id)}')">Bearbeiten</button>
       <button class="btn-danger"    onclick="deleteNews('${escHtml(n.id)}')">Löschen</button>
     </div>
   </div>`;
   }).join('');
+}
+
+const newsSorted = () => [...homeData.news].sort((a, b) => (newsStatus(a)[1] === 'is-expired') - (newsStatus(b)[1] === 'is-expired'));
+
+// Zwei Eintraege tauschen ihren Platz in der gespeicherten Reihenfolge (= Reihenfolge auf der Startseite)
+async function moveNews(id, delta) {
+  const sorted = newsSorted();
+  const i = sorted.findIndex(n => n.id === id);
+  const other = sorted[i + delta];
+  if (i < 0 || !other) return;
+  const previous = homeData.news;
+  const next = [...previous];
+  const a = next.findIndex(n => n.id === id), b = next.findIndex(n => n.id === other.id);
+  [next[a], next[b]] = [next[b], next[a]];
+  homeData.news = next;
+  renderNews();
+  try {
+    await saveHome();
+  } catch (e) {
+    homeData.news = previous;
+    renderNews();
+    alert('Die Reihenfolge konnte nicht gespeichert werden: ' + e.message);
+  }
 }
 
 function renderNewsImages() {
@@ -1720,6 +1900,8 @@ function openNewsModal(id) {
   document.getElementById('n-text').value  = n?.text  || '';
   document.getElementById('n-from').value  = n?.from  || '';
   document.getElementById('n-to').value    = n?.to    || '';
+  document.getElementById('n-url').value        = n?.url || '';
+  document.getElementById('n-link-label').value = n?.linkLabel || '';
   newsImages = n ? newsImagesOf(n).map(c => ({ src: c.src, alt: c.alt || '', pos: c.pos || '50% 50%', zoom: cropZoomOf(c) })) : [];
   renderNewsImages();
   hideError('modal-news-error');
@@ -1738,18 +1920,29 @@ async function handleNewsFile(input) {
   if (failed > 1) showError('modal-news-error', `${failed} Bilder konnten nicht hochgeladen werden.`);
 }
 
+// Link aus dem Eingabefeld: "" (keiner), eine Web-Adresse (fehlt https://, wird es ergaenzt) oder null (ungueltig)
+function normalizeLink(input) {
+  let url = input.trim();
+  if (!url) return '';
+  if (!/^[a-z][a-z0-9+.-]*:/i.test(url)) url = 'https://' + url;
+  try { return /^https?:$/.test(new URL(url).protocol) && /\./.test(new URL(url).hostname) ? url : null; } catch (e) { return null; }
+}
+
 async function saveNews() {
   hideError('modal-news-error');
   const title = document.getElementById('n-title').value.trim();
   const text  = document.getElementById('n-text').value.trim();
   const from  = document.getElementById('n-from').value;
   const to    = document.getElementById('n-to').value;
+  const link  = normalizeLink(document.getElementById('n-url').value);
+  const linkLabel = document.getElementById('n-link-label').value.trim();
 
   if (!title)     { showError('modal-news-error', 'Bitte eine Überschrift eingeben.'); return; }
   if (!newsImages.length) { showError('modal-news-error', 'Bitte mindestens ein Bild hinzufügen.'); return; }
   if (from && to && to < from) { showError('modal-news-error', '„Bis“ darf nicht vor „Von“ liegen.'); return; }
+  if (link === null) { showError('modal-news-error', 'Die Link-Adresse sieht nicht richtig aus. Bitte die Adresse aus der Adresszeile des Browsers kopieren (z. B. https://www.beispiel.de).'); return; }
 
-  const entry = { id: editingNewsId || 'n' + Date.now(), title, text, image: newsImages[0].src, images: newsImages, from, to };
+  const entry = { id: editingNewsId || 'n' + Date.now(), title, text, image: newsImages[0].src, images: newsImages, from, to, url: link, linkLabel: link ? linkLabel : '' };
   const previous = homeData.news;
   homeData.news = editingNewsId
     ? previous.map(n => n.id === editingNewsId ? entry : n)
@@ -1984,7 +2177,7 @@ function anfrageFieldsHtml() {
 }
 
 function initAnfrageFields() {
-  for (const id of ['anfrage-standard-fields', 'w-anfrage-fields']) document.getElementById(id).innerHTML = anfrageFieldsHtml();
+  for (const id of ['anfrage-standard-fields', 'w-anfrage-fields', 's-anfrage-fields']) document.getElementById(id).innerHTML = anfrageFieldsHtml();
   fillAnfrageStandard();
 }
 
@@ -2023,19 +2216,23 @@ async function saveAnfrageStandard() {
   }
 }
 
-function toggleWorkAnfrage() {
-  document.getElementById('w-anfrage-fields').style.display = document.getElementById('w-anfrage-eigen').checked ? 'block' : 'none';
+// Wahl "wie Standard" / "eigene Auswahl" fuer ein Werk (Praefix w) oder eine Serie (Praefix s)
+function toggleOwnAnfrage(p) {
+  document.getElementById(p + '-anfrage-fields').style.display = document.getElementById(p + '-anfrage-eigen').checked ? 'block' : 'none';
 }
 
-function setWorkAnfrage(own) {
-  document.getElementById(own ? 'w-anfrage-eigen' : 'w-anfrage-standard').checked = true;
-  setAnfrageFields(document.getElementById('w-anfrage-fields'), own || galleryData.anfrage);
-  toggleWorkAnfrage();
+function setOwnAnfrage(p, own, fallback) {
+  document.getElementById(p + '-anfrage-' + (own ? 'eigen' : 'standard')).checked = true;
+  setAnfrageFields(document.getElementById(p + '-anfrage-fields'), own || fallback);
+  toggleOwnAnfrage(p);
 }
 
-function readWorkAnfrage() {
-  return document.getElementById('w-anfrage-eigen').checked ? getAnfrageFields(document.getElementById('w-anfrage-fields')) : null;
+function readOwnAnfrage(p) {
+  return document.getElementById(p + '-anfrage-eigen').checked ? getAnfrageFields(document.getElementById(p + '-anfrage-fields')) : null;
 }
+
+// Was gilt ohne eigene Auswahl beim Werk: die Auswahl der Serie, sonst der Standard
+const styleAnfrage = styleId => galleryData.styles.find(s => s.id === styleId)?.anfrage;
 
 /* ═══════════════════════════════════════════════════════════════════════
    ANFRAGEN — Admin (api/orders.php): Original, Postkarte, Druck (mit/ohne Rahmen)

@@ -1284,3 +1284,41 @@ a.section-btn { display: inline-flex; align-items: center; text-decoration: none
 .opt-fields input { accent-color: var(--gold, #8b7355); }
 .opt-fields .checkbox-label { display: flex; align-items: center; gap: .45rem; margin: .25rem 0; }
 .form-row > .opt-fields { margin-bottom: 0; }
+
+/* Kalender antippen (Pop-up „Kalender bearbeiten“) */
+.kal-dot--special { background: #c9780a; }
+.kal-dot--off     { background: #f3dcd8; box-shadow: inset 0 0 0 1px #c0392b; }
+.kal-dot--holiday { background: var(--sand-d); box-shadow: inset 0 0 0 1px var(--line); }
+.tap-cal { margin: .4rem 0 1.2rem; }
+.tap-nav { display: flex; align-items: center; justify-content: space-between; margin-bottom: .5rem; }
+.tap-nav strong { font-weight: 500; }
+.tap-nav button { width: 2.6rem; height: 2.6rem; border: 1px solid var(--line); border-radius: var(--radius); background: #fff; cursor: pointer; font-size: 1.2rem; }
+.tap-nav button:hover { border-color: var(--gold); color: var(--gold); }
+.tap-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; }
+.tap-head { padding: .2rem 0; text-align: center; color: var(--ink-f); font-size: .68rem; }
+.tap-day { min-height: 2.7rem; border: 1px solid var(--line); border-radius: 4px; background: #fff; color: var(--ink); cursor: pointer; font: inherit; font-size: .9rem; }
+.tap-day:hover { border-color: var(--gold); }
+.tap-c-kinder, .tap-c-erwachsene, .tap-c-special, .tap-c-both { border-color: transparent; color: #fff; }
+.tap-c-kinder     { background: #2a8078; }
+.tap-c-erwachsene { background: #8b2252; }
+.tap-c-special    { background: #c9780a; }
+.tap-c-both       { background: linear-gradient(135deg, #2a8078 50%, #8b2252 50%); }
+.tap-off     { background: #f3dcd8; color: #a0392b; text-decoration: line-through; }
+.tap-holiday { background: var(--sand-d); color: var(--ink-f); }
+.tap-today   { font-weight: 600; box-shadow: inset 0 0 0 2px var(--ink-m); }
+.tap-sel     { outline: 3px solid var(--gold); outline-offset: 1px; }
+.tap-legend { display: flex; flex-wrap: wrap; gap: .3rem 1rem; margin: .6rem 0; color: var(--ink-m); font-size: .72rem; }
+.tap-legend .kal-dot { margin-right: .3rem; }
+.tap-panel { padding: .9rem 1rem; border: 1px solid var(--line); border-radius: var(--radius); background: #fff; }
+.tap-panel h5 { margin-bottom: .4rem; font-size: 1rem; font-weight: 500; }
+.tap-row { display: flex; align-items: center; justify-content: space-between; gap: .6rem; padding: .5rem 0; border-top: 1px solid var(--line); font-size: .88rem; }
+.tap-form { display: grid; gap: .5rem; margin-top: .8rem; padding-top: .8rem; border-top: 1px solid var(--line); }
+.tap-form input, .tap-form select { width: 100%; padding: .5rem .6rem; border: 1px solid var(--line); border-radius: var(--radius); font: inherit; font-size: .88rem; }
+.tap-form input:focus, .tap-form select:focus { border-color: var(--gold); outline: none; }
+
+/* KI-Textvorschlag im Werk-Fenster */
+.ai-box { padding: .9rem 1rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--sand); }
+.ai-box textarea { background: #fff; }
+.ai-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+.ai-hint { display: block; margin-top: .5rem; color: var(--ink-f); font-size: .72rem; line-height: 1.5; }
+.btn-ai-suggest.is-rec { border-color: var(--red); background: #fbeceb; color: var(--red); }

@@ -9,8 +9,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Admin · Annette Gerke-Bischoff</title>
-<link rel="stylesheet" href="assets/css/fonts.css?v=1798729010">
-<link rel="stylesheet" href="admin/admin.css?v=1798729121">
+<link rel="stylesheet" href="assets/css/fonts.css?v=1798835251">
+<link rel="stylesheet" href="admin/admin.css?v=1798837247">
 </head>
 <body>
 
@@ -92,7 +92,7 @@
         <h2>Aktuelles</h2>
         <button class="btn-primary" onclick="openNewsModal()">+ Eintrag hinzufügen</button>
       </div>
-      <p class="section-hint">Ausstellungen, Specials, Gutscheine … Ein Eintrag erscheint auf der Startseite unter den Highlights, solange das heutige Datum im Zeitraum liegt, und verschwindet danach von selbst. Gibt es keinen aktiven Eintrag, fehlt der ganze Bereich „Aktuelles“.</p>
+      <p class="section-hint">Ausstellungen, Specials, Gutscheine … Ein Eintrag erscheint auf der Startseite unter den Highlights, solange das heutige Datum im Zeitraum liegt, und verschwindet danach von selbst. Gibt es keinen aktiven Eintrag, fehlt der ganze Bereich „Aktuelles“. Mit den Pfeilen ↑ ↓ bestimmst du die Reihenfolge: oben steht auf der Startseite zuerst (das Wichtigste oder Aktuellste nach oben).</p>
       <div id="news-list" class="works-list"></div>
     </div>
 
@@ -268,9 +268,16 @@
     <div class="form-row">
       <label>Beschreibung</label>
       <textarea id="w-desc" rows="3"></textarea>
-      <input type="text" id="w-ai-context" placeholder="Zusätzlicher Kontext für die KI zu diesem Werk (optional)" style="margin-top:.4rem">
-      <button type="button" id="w-ai-suggest" class="btn-ai-suggest" onclick="generateDescription()">✨ KI-Vorschlag</button>
+    </div>
+    <div class="form-row ai-box">
+      <label>Text von der KI vorschlagen lassen (optional)</label>
+      <textarea id="w-ai-context" rows="4" placeholder="Erzähl der KI etwas zu diesem Werk: Worum geht es? Wann und warum ist es entstanden? Was soll man beim Betrachten spüren? Ganz normal erzählen, Stichworte reichen."></textarea>
+      <div class="ai-actions">
+        <button type="button" id="w-ai-mic" class="btn-ai-suggest" onclick="toggleDictation()" hidden>🎤 Diktieren</button>
+        <button type="button" id="w-ai-suggest" class="btn-ai-suggest" onclick="generateDescription()">✨ Text vorschlagen</button>
+      </div>
       <small id="w-ai-status" class="ai-status"></small>
+      <small class="ai-hint">Bild, Titel und die Angaben unter dem Titel schickt die Seite automatisch mit. Je mehr du erzählst, desto besser wird der Text. Bitte immer lesen und anpassen, bevor du speicherst. Bild und Kontext gehen dafür an Google (Gemini).</small>
     </div>
     <div class="form-row">
       <label>Bilder * (mindestens eines, die Reihenfolge bestimmt das Vorschaubild)</label>
@@ -284,8 +291,8 @@
     <div class="form-row"><label class="checkbox-label"><input type="checkbox" id="w-sold"> Werk ist verkauft</label></div>
     <div class="form-row">
       <label>Was kann man anfragen?</label>
-      <label class="checkbox-label"><input type="radio" name="w-anfrage-mode" id="w-anfrage-standard" value="standard" checked onchange="toggleWorkAnfrage()"> Wie im Standard (Reiter „Anfragen“)</label>
-      <label class="checkbox-label"><input type="radio" name="w-anfrage-mode" id="w-anfrage-eigen" value="eigen" onchange="toggleWorkAnfrage()"> Nur bestimmte Optionen bei diesem Werk</label>
+      <label class="checkbox-label"><input type="radio" name="w-anfrage-mode" id="w-anfrage-standard" value="standard" checked onchange="toggleOwnAnfrage('w')"> Wie bei der Serie bzw. im Standard (Reiter „Anfragen“)</label>
+      <label class="checkbox-label"><input type="radio" name="w-anfrage-mode" id="w-anfrage-eigen" value="eigen" onchange="toggleOwnAnfrage('w')"> Nur bestimmte Optionen bei diesem Werk</label>
       <div id="w-anfrage-fields" class="opt-fields" style="display:none"></div>
     </div>
     <div id="modal-error" class="error-msg" style="display:none"></div>
@@ -320,6 +327,12 @@
       </div>
       <input type="hidden" id="s-thumb-position" value="">
     </div>
+    <div class="form-row">
+      <label>Was kann man bei den Werken dieser Serie anfragen?</label>
+      <label class="checkbox-label"><input type="radio" name="s-anfrage-mode" id="s-anfrage-standard" value="standard" checked onchange="toggleOwnAnfrage('s')"> Wie im Standard (Reiter „Anfragen“)</label>
+      <label class="checkbox-label"><input type="radio" name="s-anfrage-mode" id="s-anfrage-eigen" value="eigen" onchange="toggleOwnAnfrage('s')"> Nur bestimmte Optionen bei dieser Serie (z. B. bei Skulpturen nur das Original)</label>
+      <div id="s-anfrage-fields" class="opt-fields" style="display:none"></div>
+    </div>
     <div id="modal-style-error" class="error-msg" style="display:none"></div>
     <div class="modal-btns">
       <button class="btn-secondary" onclick="closeModal('modal-style')">Abbrechen</button>
@@ -334,6 +347,11 @@
     <h3>Kalender bearbeiten</h3>
     <p class="section-hint" style="margin-top:0">Die Kurse laufen jede Woche an ihrem Wochentag weiter (Wochentag und Uhrzeit stellst du direkt in den Kurs-Boxen ein). Gesetzliche Feiertage in NRW entfallen automatisch – diese Tage bleiben im Kalender einfach weiß.</p>
 
+    <h4 class="modal-sub">Kalender: Tag antippen</h4>
+    <p class="section-hint" style="margin-top:0">Tippe einen Tag an. Dann kannst du dort einen Kurs ausfallen lassen (oder wieder stattfinden lassen) und einen besonderen Termin eintragen.</p>
+    <div id="kal-tap" class="tap-cal"></div>
+
+    <h4 class="modal-sub">Alle Einträge im Überblick</h4>
     <h4 class="modal-sub">Laufzeit der Kurse</h4>
     <div id="kal-laufzeit"></div>
 
@@ -361,6 +379,9 @@
     <h3 id="modal-news-title">Aktuelles: Eintrag hinzufügen</h3>
     <div class="form-row"><label>Überschrift *</label><input type="text" id="n-title" placeholder="z.B. Ausstellung im Kunstverein"></div>
     <div class="form-row"><label>Kurzer Text</label><textarea id="n-text" rows="3" placeholder="Worum geht es? Ein, zwei Sätze genügen."></textarea></div>
+    <div class="form-row"><label>Link (optional)</label><input type="text" id="n-url" placeholder="Adresse aus dem Browser hier einfügen, z. B. www.kunstverein-gruppe13.de" autocapitalize="off" autocorrect="off" spellcheck="false">
+      <input type="text" id="n-link-label" maxlength="60" placeholder="Text auf dem Link, z. B. Mehr erfahren" style="margin-top:.4rem">
+      <small style="display:block;margin-top:.3rem;color:var(--ink-f)">Die Adresse einfach kopieren und einfügen. Auf der Startseite erscheint daraus ein schöner Link mit dem Text darunter (leer = „Mehr erfahren“).</small></div>
     <div class="form-row">
       <label>Bilder * (mehrere möglich – Besucher klicken oder wischen sie durch; „Ausschnitt“ vergrößert und verschiebt)</label>
       <div id="n-images" class="img-list"></div>
@@ -428,8 +449,9 @@
 </div>
 
 <div id="toast" class="toast" style="display:none"></div>
-<script src="assets/js/arten.js?v=1798729085"></script>
-<script src="assets/js/angebot.js?v=1798729085"></script>
-<script src="admin/admin.js?v=1798728837"></script>
+<script src="assets/js/arten.js?v=1798835452"></script>
+<script src="assets/js/calendar.js?v=1798835452"></script>
+<script src="assets/js/angebot.js?v=1798835452"></script>
+<script src="admin/admin.js?v=1798837247"></script>
 </body>
 </html>

@@ -25,7 +25,11 @@
   // "Druck 30 × 40 cm" / "Postkarte" / "Original"
   const label = (art, format) => (art === "druck" ? `Druck ${nameOf(FORMATE, format)} cm` : nameOf(ARTEN, art));
 
-  const api = { ARTEN, FORMATE, STANDARD, optionen, label };
+  // Werke mit der wirksamen Auswahl: die eigene (work.anfrage), sonst die der Serie (style.anfrage);
+  // gibt es beides nicht, gilt der Standard der Galerie (siehe optionen)
+  const werke = (data) => (data.works || []).map((w) => (w.anfrage ? w : { ...w, anfrage: (data.styles || []).find((s) => s.id === w.styleId)?.anfrage || null }));
+
+  const api = { ARTEN, FORMATE, STANDARD, optionen, label, werke };
   if (typeof module !== "undefined") module.exports = api;
   else window.AnfrageArten = api;
 })();

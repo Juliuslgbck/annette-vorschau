@@ -66,7 +66,31 @@
     return info;
   }
 
-  const api = { iso, isoOf, easter, holidays, dayInfo };
+  // Tag `key` (YYYY-MM-DD) um n Tage verschoben
+  const addDays = (key, n) => {
+    const [y, m, d] = key.split("-").map(Number);
+    return isoOf(new Date(y, m - 1, d + n));
+  };
+
+  // Fuer das Antippen im Admin: Kurs `courseId` soll am Tag `key` wieder stattfinden. Die Ausfaelle,
+  // die diesen Tag betreffen, werden davor/danach aufgeteilt; bei "beide" bleibt der andere Kurs ausgefallen.
+  function reopenDay(ausfaelle, key, courseId, allIds) {
+    const out = [];
+    for (const a of ausfaelle) {
+      const end = a.to || a.from;
+      if (key < a.from || key > end || (a.kurse !== "beide" && a.kurse !== courseId)) {
+        out.push(a);
+        continue;
+      }
+      const piece = (from, to) => ({ from, to: to === from ? "" : to, kurse: a.kurse });
+      if (a.from < key) out.push(piece(a.from, addDays(key, -1)));
+      if (end > key) out.push(piece(addDays(key, 1), end));
+      if (a.kurse === "beide") allIds.filter((id) => id !== courseId).forEach((id) => out.push({ from: key, to: "", kurse: id }));
+    }
+    return out.sort((x, y) => x.from.localeCompare(y.from));
+  }
+
+  const api = { iso, isoOf, easter, holidays, dayInfo, addDays, reopenDay };
   if (typeof module !== "undefined") module.exports = api;
   else window.Kalender = api;
 })();
